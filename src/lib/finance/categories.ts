@@ -1,3 +1,5 @@
+import { getKoreanDateParts } from '@/utils/date';
+
 export const INCOME_CATEGORIES = [
   '지원금',
   '후원금',
@@ -8,13 +10,15 @@ export const INCOME_CATEGORIES = [
 ] as const;
 
 export const EXPENSE_CATEGORIES = [
+  '여름성경학교',
+  '성탄 행사',
   '교사 섬김',
   '간식·식비',
   '행사·선물',
   '교재·비품',
-  '달란트',
+  '달란트 시장',
   '감사·경조',
-  '유아부 후원',
+  '후원',
   '기타 지출',
 ] as const;
 
@@ -27,6 +31,20 @@ export type FinanceCategory =
   | (typeof INCOME_CATEGORIES)[number]
   | (typeof EXPENSE_CATEGORIES)[number]
   | typeof CARRYOVER_CATEGORY;
+
+/**
+ * 해마다 하는 행사 분류면 행사 이름(예: 2026 여름성경학교)을, 아니면 빈 문자열을 반환한다.
+ * 성탄 행사는 1월에 정산하는 일이 있어 1월 거래를 지난해 행사로 본다.
+ */
+export function getEventNameByCategory(category: string, transactedAt: Date): string {
+  const { year, month } = getKoreanDateParts(transactedAt);
+
+  if (category === '여름성경학교') {
+    return `${year} ${category}`;
+  }
+
+  return category === '성탄 행사' ? `${month === 1 ? year - 1 : year} ${category}` : '';
+}
 
 /**
  * 거래 방향(입금/출금)에 맞는 분류 목록을 반환한다. 이월금은 통장의 첫 입금에만 허용한다.

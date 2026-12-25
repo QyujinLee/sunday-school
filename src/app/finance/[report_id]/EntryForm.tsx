@@ -4,10 +4,11 @@ import { useState } from 'react';
 
 import FormField, { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import { getButtonClassName } from '@/lib/button';
-import { DONATION_CATEGORY, getCategoriesForAmount } from '@/lib/finance/categories';
+import { DONATION_CATEGORY, getCategoriesForAmount, getEventNameByCategory } from '@/lib/finance/categories';
 import { formatAmount } from '@/lib/finance/client';
 import type { FinanceEntryPayload } from '@/lib/validation/finance';
 import type { EditorEntry, EditorTransaction } from '@/server/finance/service';
+import { toKstDateFromYmd } from '@/utils/date';
 
 type EntryLine = Omit<EditorEntry, 'amount'> & { amountText: string };
 
@@ -55,6 +56,17 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
    */
   function handleChangeLine(index: number, change: Partial<EntryLine>) {
     setLines((prev) => prev.map((line, lineIndex) => (lineIndex === index ? { ...line, ...change } : line)));
+  }
+
+  /**
+   * 분류를 바꾼다. 행사 분류를 고르면 행사 이름을 채우고, 다른 분류로 바꾸면 자동으로 채운 이름만 지운다.
+   */
+  function handleChangeCategory(index: number, category: string) {
+    const transactedAt = toKstDateFromYmd(target.date);
+    const line = lines[index];
+    const isAutoName = line.eventName === getEventNameByCategory(line.category, transactedAt);
+    const eventName = getEventNameByCategory(category, transactedAt) || (isAutoName ? '' : line.eventName);
+    handleChangeLine(index, { category: category as EntryLine['category'], eventName });
   }
 
   /**
@@ -120,7 +132,7 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
             <select
               required
               value={line.category}
-              onChange={(event) => handleChangeLine(index, { category: event.target.value as EntryLine['category'] })}
+              onChange={(event) => handleChangeCategory(index, event.target.value)}
               className={INPUT_CLASS_NAME}
             >
               <option value="">선택</option>

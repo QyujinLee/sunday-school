@@ -1,4 +1,9 @@
-import { CARRYOVER_CATEGORY, type FinanceCategory, OTHER_INCOME_CATEGORY } from '@/lib/finance/categories';
+import {
+  CARRYOVER_CATEGORY,
+  type FinanceCategory,
+  OTHER_INCOME_CATEGORY,
+  getEventNameByCategory,
+} from '@/lib/finance/categories';
 import { getKoreanYear } from '@/utils/date';
 
 export type FinanceSuggestion = {
@@ -17,15 +22,15 @@ type SuggestTarget = {
 
 export type FinanceHistory = Map<string, FinanceSuggestion>;
 
-const EVENT_WORDS = /성경학교|강습|수련회|캠프/;
-
 // 위에서부터 처음 맞는 규칙을 쓴다. 단어가 겹치는 거래가 많아 순서가 결과를 바꾼다.
 const EXPENSE_RULES: ReadonlyArray<[RegExp, FinanceCategory]> = [
-  [/달란트/, '달란트'],
-  [/유아부.*후원|후원.*유아부/, '유아부 후원'],
+  [/성경학교|강습|수련회|캠프/, '여름성경학교'],
+  [/성탄|크리스마스/, '성탄 행사'],
+  [/달란트/, '달란트 시장'],
+  [/후원/, '후원'],
   [/교사|선생|스승/, '교사 섬김'],
   [/감사|축의금|조의금/, '감사·경조'],
-  [/생일|선물|꽃|케이크|케잌|케익|어린이날|성탄|부활절|졸업|행사/, '행사·선물'],
+  [/생일|선물|꽃|케이크|케잌|케익|어린이날|부활절|졸업|행사/, '행사·선물'],
   [/간식|식비|식사|음료|카페|주스|쥬스|피자|치킨|김밥|잼|빵|떡|과자|마트/, '간식·식비'],
   [/커피/, '교사 섬김'],
   [/교재|재료|스티커|문구|웨건|비품|인쇄|프린트/, '교재·비품'],
@@ -54,6 +59,27 @@ export function normalizeContent(rawContent: string): string {
  */
 export function getHistoryKey(target: Pick<SuggestTarget, 'amount' | 'rawContent'>): string {
   return `${target.amount > 0 ? '+' : '-'}${normalizeContent(target.rawContent)}`;
+}
+
+/**
+ * 통장 내용으로 지출 문구를 만든다(예: "피자, 치킨 구매" → "피자·치킨 구매비용"). 사람이 고칠 수 있게 입력칸에 채운다.
+ */
+export function buildExpenseTitle(content: string, category: FinanceCategory): string {
+  const title = content.replace(/\s*,\s*/g, '·');
+
+  if (category === '교사 섬김' && /커피|음료/.test(title) && !title.includes('·')) {
+    return '교사 음료 구매비용';
+  }
+
+  if (/(비용|후원|후원금|축의금|조의금)$/.test(title)) {
+    return title;
+  }
+
+  if (/비$/.test(title)) {
+    return `${title}용`;
+  }
+
+  return /(구매|예약|대여|수리|인쇄|주차|강습|식사)$/.test(title) ? `${title}비용` : `${title} 구매비용`;
 }
 
 /**
@@ -100,7 +126,11 @@ export function suggestEntry(
   const past = content ? history.get(getHistoryKey(target)) : undefined;
 
   if (past) {
-    return past;
+    // 작년 기록을 그대로 쓰면 올해 지출이 작년 행사에 들어가므로 연도를 거래에 맞춘다.
+    const eventName =
+      getEventNameByCategory(past.category, target.transactedAt) ||
+      past.eventName.replace(/^\d{4}(?= )/, String(getKoreanYear(target.transactedAt)));
+    return { ...past, eventName };
   }
 
   if (target.amount > 0) {
@@ -110,16 +140,13 @@ export function suggestEntry(
 
   const category = EXPENSE_RULES.find(([pattern]) => pattern.test(content))?.[1];
 
-  if (EVENT_WORDS.test(content)) {
+  if (category) {
     return {
       ...empty,
-      category: category ?? '행사·선물',
-      eventName: `${getKoreanYear(target.transactedAt)} 여름성경학교`,
+      category,
+      title: buildExpenseTitle(content, category),
+      eventName: getEventNameByCategory(category, target.transactedAt),
     };
-  }
-
-  if (category) {
-    return { ...empty, category };
   }
 
   // 단어로 알 수 없는 카드 결제는 가게 이름일 가능성이 커 장소에만 채운다.
