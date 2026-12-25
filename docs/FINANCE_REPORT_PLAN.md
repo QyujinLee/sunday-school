@@ -53,7 +53,7 @@
 
 A4 한 장, 위에서부터 다음 순서다. 거래가 많으면 다음 장으로 넘어가되 행 중간에서 끊기지 않게 한다.
 
-1. 제목(`2026년 3분기 재정보고`), 기간
+1. 제목(`2026년 3분기 주일학교 재정보고`), 기간
 2. 요약: 이전 분기 이월금 / 이번 분기 수입 / 이번 분기 지출 / 현재 잔액
 3. 왼쪽 수입 내역, 오른쪽 지출 내역: **분류별로 묶고 소계**를 표시하며, 분류 안에서는 날짜순
 4. **기타 수입(이자·캐시백)**: 수입 내역 맨 아래에 별도 묶음으로 표시
@@ -196,7 +196,7 @@ model FinanceUpload {
 
 model FinanceReport {
   id              String    @id @default(cuid())
-  title           String               // 예: 2026년 3분기 재정보고
+  title           String               // 예: 2026년 3분기 주일학교 재정보고
   startDate       DateTime  @unique
   endDate         DateTime
   confirmedByName String?

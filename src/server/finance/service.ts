@@ -329,7 +329,7 @@ export async function getFinanceAdminOverview() {
     unclassifiedDates: unclassified.map((row) => row.transactedAt),
     uploadedUntil: latestUpload ? formatDateToKoreanYmd(latestUpload.endDate) : null,
     nextReport: {
-      title: `${getKoreanYear(startDate)}년 ${getKoreanQuarter(startDate)}분기 재정보고`,
+      title: `${getKoreanYear(startDate)}년 ${getKoreanQuarter(startDate)}분기 주일학교 재정보고`,
       start_date: formatDateToKoreanYmd(startDate),
       end_date: formatDateToKoreanYmd(getQuarterEndDateKst(startDate)),
     },
