@@ -102,8 +102,10 @@ export function getAutoEntry(
     return { category: OTHER_INCOME_CATEGORY, title };
   }
 
-  const rule = INCOME_RULES.find(([pattern]) => pattern.test(normalizeContent(target.rawContent)));
-  return rule?.[1] === '주정 헌금' ? { category: rule[1], title: rule[2] } : null;
+  // '주일학교 부활절 헌금' 같은 다른 헌금을 묻지 않고 저장하지 않도록, 내용이 정확히 같을 때만 자동으로 분류한다.
+  return /^(주일|주정) ?헌금$/.test(normalizeContent(target.rawContent))
+    ? { category: '주정 헌금', title: '주정 헌금' }
+    : null;
 }
 
 /**

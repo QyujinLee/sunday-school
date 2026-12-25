@@ -24,6 +24,7 @@ describe('getAutoEntry', () => {
     ['', 100, '예금이자', '예금이자'],
     ['8/2 감사헌금', 10000, '일반입금', undefined],
     ['8/2 주일 감사헌금', 10000, '일반입금', undefined],
+    ['주일학교 부활절 헌금', 10000, '일반입금', undefined],
     ['지원금', 10000, '일반입금', undefined],
     ['주일헌금', -10000, '일반이체', undefined],
   ])('"%s" %d원 %s의 자동 문구는 %s이다', (content, amount, bankType, title) => {

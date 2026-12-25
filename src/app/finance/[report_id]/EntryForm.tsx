@@ -46,7 +46,10 @@ function toInitialLines(target: EditorTransaction): EntryLine[] {
 export default function EntryForm({ targets, isSaving, onSave, onCancel }: EntryFormProps) {
   const [target] = targets;
   const isBulk = targets.length > 1;
-  const [lines, setLines] = useState(() => (isBulk ? toInitialLines(target).slice(0, 1) : toInitialLines(target)));
+  const [lines, setLines] = useState(() =>
+    // 후원자는 거래마다 다르므로 여러 건에 첫 거래의 이름을 복사하지 않는다.
+    isBulk ? [{ ...toInitialLines(target)[0], donorName: '' }] : toInitialLines(target)
+  );
   const isSplit = lines.length > 1;
   const remaining = Math.abs(target.amount) - lines.reduce((sum, line) => sum + readAmount(line.amountText), 0);
   const categories = getCategoriesForAmount(target.amount, !isBulk && target.isFirstDeposit);
