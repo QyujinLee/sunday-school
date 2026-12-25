@@ -24,6 +24,7 @@ export type FinanceHistory = Map<string, FinanceSuggestion>;
 
 // 위에서부터 처음 맞는 규칙을 쓴다. 단어가 겹치는 거래가 많아 순서가 결과를 바꾼다.
 const EXPENSE_RULES: ReadonlyArray<[RegExp, FinanceCategory]> = [
+  [/회식/, '교사 섬김'],
   [/성경학교|강습|수련회|캠프/, '여름성경학교'],
   [/성탄|크리스마스/, '성탄 행사'],
   [/달란트/, '달란트 시장'],
