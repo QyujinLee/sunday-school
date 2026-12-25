@@ -11,6 +11,7 @@
 - **달란트**: 학생 포인트. 출석 연동 지급과 수동 조정을 증감 로그로 남기고, 관리자는 전체 초기화를 할 수 있습니다.
 - **학생 관리**: 학생·보호자 정보 등록·수정·삭제, 학생별 출석부. 학년은 생년월일로 자동 계산되고, 졸업생은 별도 패널로 분리됩니다.
 - **교사 정보**: 교사 목록과 본인 정보 수정. 관리자는 모든 교사를 수정할 수 있고, 비활성으로 바꾼 교사는 서비스 이용이 차단됩니다(본인 계정은 비활성화 불가).
+- **재정보고**: 관리자가 카카오뱅크 거래내역 엑셀을 올려 거래를 분류하고 기간별 보고서를 확정합니다. 승인된 교사는 확정된 보고서를 보고 PDF로 저장할 수 있습니다.
 - **가입 관리(관리자)**: Google 로그인으로 가입한 교사의 승인·거절, 권한 변경, 삭제.
 - **대시보드**: 금주 출석 수, 13주 출석 추이, 분기 생일 학생, 이달·다음 달 생일 교사, 구글 캘린더의 주간 일정(사회·단상).
 - **게스트 둘러보기**: 대시보드·출석·학생·교사 화면을 데모 데이터로 공개합니다. DB를 조회하지 않고, 쓰기 버튼도 없습니다.
@@ -89,6 +90,7 @@ erDiagram
     Student ||--o| GuardianContact : "보호자 1:1"
     Student ||--o{ Attendance : "주별 출석"
     Student ||--o{ TalentTransaction : "달란트 로그"
+    FinanceTransaction ||--o{ FinanceEntry : "보고서 줄 (없으면 미분류)"
 
     Teacher {
         string email UK
@@ -114,7 +116,28 @@ erDiagram
         int amount
         TalentTransactionReason reason "ATTENDANCE | MANUAL_ADJUST"
     }
+    FinanceTransaction {
+        datetime transactedAt "은행 거래 원본"
+        int amount "출금은 음수"
+        int balanceAfter
+    }
+    FinanceEntry {
+        int amount "줄 합계 = 거래금액"
+        string category
+        string title "보고서 문구"
+    }
+    FinanceUpload {
+        datetime startDate "엑셀로 받은 기간"
+        datetime endDate
+    }
+    FinanceReport {
+        datetime startDate UK
+        datetime endDate
+        datetime confirmedAt "null이면 작성 중"
+    }
 ```
+
+`FinanceReport`는 거래와 직접 연결하지 않고, 기간 안의 거래를 모아 그때그때 계산합니다.
 
 전체 스키마는 [`prisma/schema.prisma`](prisma/schema.prisma)에 있습니다.
 
@@ -133,18 +156,19 @@ src/
 │   ├── attendance/       # 출석 관리
 │   ├── students/         # 학생 관리
 │   ├── teachers/         # 교사 정보
+│   ├── finance/          # 재정보고 (업로드·분류·확정은 ADMIN)
 │   ├── signup-management/# 가입 관리 (ADMIN)
 │   ├── guest/            # 게스트 둘러보기 (데모 데이터)
 │   ├── recreation/       # 레크레이션 도구 (숫자야구, 타이머)
 │   └── login, pending, rejected, inactive/
 ├── components/           # 공통·레이아웃 컴포넌트
-├── lib/                  # 인증, 세션 가드, 입력 검증, Prisma 클라이언트
-├── server/               # 서버 전용 로직 (출석 서비스, 캘린더, 게스트 데모 데이터)
+├── lib/                  # 인증, 세션 가드, 입력 검증, 재정 계산(finance/), Prisma 클라이언트
+├── server/               # 서버 전용 로직 (출석·재정 서비스, 캘린더, 게스트 데모 데이터)
 ├── utils/                # 날짜(KST)·학년 계산
 ├── hooks/
 └── types/
 prisma/                   # 스키마, 마이그레이션
-docs/                     # 기획·정책·계획 문서
+docs/                     # 기획·정책 문서
 ```
 
 ## 개발
@@ -209,6 +233,3 @@ Vercel에 배포합니다. 빌드 명령(`yarn build`)에 `prisma migrate deploy
 | [`AGENTS.md`](AGENTS.md) | 코드 작업 규칙 (아키텍처·컨벤션·테스트 정책). `CLAUDE.md`는 이 파일을 불러오기만 하므로 규칙은 여기만 고친다 |
 | [`docs/PRD.md`](docs/PRD.md) | 기능 요구사항 |
 | [`docs/PROJECT_POLICY.md`](docs/PROJECT_POLICY.md) | 운영 정책 |
-| [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) | 남은 개선 작업과 결정 사항 |
-| [`docs/FEATURE_PLAN.md`](docs/FEATURE_PLAN.md) | 신규 기능 계획과 하루 단위 일정 |
-| [`docs/FINANCE_REPORT_PLAN.md`](docs/FINANCE_REPORT_PLAN.md) | 재정보고 기능의 결정 사항과 규칙 (카카오뱅크 거래내역 → 분기 보고서) |
