@@ -57,6 +57,25 @@ export function getHistoryKey(target: Pick<SuggestTarget, 'amount' | 'rawContent
 }
 
 /**
+ * 물어볼 필요가 없는 입금(이자·캐시백·주정 헌금)의 분류와 문구를 반환한다. 그 밖의 거래는 null이다.
+ */
+export function getAutoEntry(
+  target: Pick<SuggestTarget, 'amount' | 'bankType' | 'rawContent'>
+): Pick<FinanceSuggestion, 'category' | 'title'> | null {
+  if (target.amount <= 0) {
+    return null;
+  }
+
+  if (/예금이자|캐시백/.test(target.bankType)) {
+    const title = target.bankType.includes('캐시백') ? '체크카드 캐시백' : '예금이자';
+    return { category: OTHER_INCOME_CATEGORY, title };
+  }
+
+  const rule = INCOME_RULES.find(([pattern]) => pattern.test(normalizeContent(target.rawContent)));
+  return rule?.[1] === '주정 헌금' ? { category: rule[1], title: rule[2] } : null;
+}
+
+/**
  * 거래의 분류와 문구를 추천한다. 사람이 확인해 저장하기 전까지는 분류된 것으로 보지 않는다.
  * 용도를 알 수 없으면 짐작하지 않고 분류를 비워 둔다.
  */
@@ -71,9 +90,10 @@ export function suggestEntry(
     return { ...empty, category: CARRYOVER_CATEGORY, title: '이전 통장 이월금' };
   }
 
-  if (target.amount > 0 && /예금이자|캐시백/.test(target.bankType)) {
-    const title = target.bankType.includes('캐시백') ? '체크카드 캐시백' : '예금이자';
-    return { ...empty, category: OTHER_INCOME_CATEGORY, title };
+  const autoEntry = getAutoEntry(target);
+
+  if (autoEntry) {
+    return { ...empty, ...autoEntry };
   }
 
   const content = normalizeContent(target.rawContent);

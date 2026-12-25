@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type FinanceSuggestion, getHistoryKey, suggestEntry } from '@/lib/finance/suggest';
+import { type FinanceSuggestion, getAutoEntry, getHistoryKey, suggestEntry } from '@/lib/finance/suggest';
 import { toKstDateFromYmd } from '@/utils/date';
 
 const target = (rawContent: string, amount = -10000, bankType = '일반이체') => ({
@@ -10,6 +10,20 @@ const target = (rawContent: string, amount = -10000, bankType = '일반이체') 
   bankType,
 });
 const suggest = (...args: Parameters<typeof target>) => suggestEntry(target(...args), new Map(), false);
+
+describe('getAutoEntry', () => {
+  it.each([
+    ['8/2 주일헌금', 10000, '일반입금', '주정 헌금'],
+    ['주정 헌금', 10000, '일반입금', '주정 헌금'],
+    ['', 100, '예금이자', '예금이자'],
+    ['8/2 감사헌금', 10000, '일반입금', undefined],
+    ['8/2 주일 감사헌금', 10000, '일반입금', undefined],
+    ['지원금', 10000, '일반입금', undefined],
+    ['주일헌금', -10000, '일반이체', undefined],
+  ])('"%s" %d원 %s의 자동 문구는 %s이다', (content, amount, bankType, title) => {
+    expect(getAutoEntry(target(content, amount, bankType))?.title).toBe(title);
+  });
+});
 
 describe('suggestEntry', () => {
   it.each([

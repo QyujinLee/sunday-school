@@ -8,7 +8,13 @@ import {
   getPreviousBalance,
   isEventSettled,
 } from '@/lib/finance/report';
-import { type FinanceHistory, type FinanceSuggestion, getHistoryKey, suggestEntry } from '@/lib/finance/suggest';
+import {
+  type FinanceHistory,
+  type FinanceSuggestion,
+  getAutoEntry,
+  getHistoryKey,
+  suggestEntry,
+} from '@/lib/finance/suggest';
 import { FinanceError, type ParsedBankSheet, isInPeriod, planUpload } from '@/lib/finance/transactions';
 import { prisma } from '@/lib/prisma';
 import { type FinanceEntryPayload, type FinanceReportPayload, getEntriesError } from '@/lib/validation/finance';
@@ -61,6 +67,25 @@ async function findFirstDepositId(db: Db): Promise<string | null> {
 }
 
 /**
+ * 아직 분류하지 않은 거래 중 물어볼 필요가 없는 것을 자동으로 분류하고 건수를 반환한다.
+ */
+async function saveAutoEntries(db: Db, confirmedReports: FinanceReport[]): Promise<number> {
+  const unclassified = await db.financeTransaction.findMany({ where: { entries: { none: {} } } });
+  const firstDepositId = await findFirstDepositId(db);
+  const data = unclassified.flatMap((row) => {
+    const entry = getAutoEntry(row);
+    const isLocked =
+      row.id === firstDepositId || confirmedReports.some((report) => isInPeriod(row.transactedAt, report));
+    return entry && !isLocked
+      ? [{ ...entry, transactionId: row.id, amount: row.amount, updatedByName: '자동 분류' }]
+      : [];
+  });
+
+  await db.financeEntry.createMany({ data });
+  return data.length;
+}
+
+/**
  * 거래내역 파일을 저장된 거래와 비교한다. dryRun이면 결과만 계산하고 저장하지 않는다.
  */
 export async function uploadBankSheet(sheet: ParsedBankSheet, options: { dryRun: boolean; teacherName: string }) {
@@ -68,6 +93,7 @@ export async function uploadBankSheet(sheet: ParsedBankSheet, options: { dryRun:
     const existing = await db.financeTransaction.findMany({ orderBy: TRANSACTION_ORDER });
     const confirmedReports = await db.financeReport.findMany({ where: { confirmedAt: { not: null } } });
     const plan = planUpload(existing, sheet.transactions, confirmedReports);
+    let autoCount = 0;
 
     if (!options.dryRun) {
       await db.financeTransaction.createMany({ data: plan.newTransactions });
@@ -79,6 +105,7 @@ export async function uploadBankSheet(sheet: ParsedBankSheet, options: { dryRun:
       await db.financeUpload.create({
         data: { startDate: sheet.startDate, endDate: sheet.endDate, uploadedByName: options.teacherName },
       });
+      autoCount = await saveAutoEntries(db, confirmedReports);
     }
 
     return {
@@ -88,6 +115,7 @@ export async function uploadBankSheet(sheet: ParsedBankSheet, options: { dryRun:
       new_count: plan.newTransactions.length,
       duplicate_count: plan.duplicateCount,
       updated_count: plan.contentUpdates.length,
+      auto_count: autoCount,
     };
   });
 }

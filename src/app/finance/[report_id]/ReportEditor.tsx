@@ -58,6 +58,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
   const router = useRouter();
   const { showToast } = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   // 저장한 내용을 바로 보여주고, 서버의 새 목록이 도착하면(base가 바뀌면) 서버 값을 쓴다.
@@ -77,6 +78,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
       setSavedView({ base: transactions, rows: applyItems(rows, items) });
       setOpenId(null);
       setSelectedIds([]);
+      setIsBulkMode(false);
       showToast({ variant: 'success', message: `${items.length}건을 저장했습니다.` });
       router.refresh();
     },
@@ -119,10 +121,18 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
   }
 
   /**
+   * 여러 거래를 골라 같은 내용으로 저장하는 모드를 켜거나 끈다.
+   */
+  function handleToggleBulkMode() {
+    setIsBulkMode((prev) => !prev);
+    setSelectedIds([]);
+    setOpenId(null);
+  }
+
+  /**
    * 한 번에 지정할 거래를 고르거나 뺀다.
    */
   function handleToggleSelected(id: string) {
-    setOpenId(null);
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   }
 
@@ -135,7 +145,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
     return (
       <li key={row.id} className="p-3">
         <div className="flex items-start gap-3">
-          {isConfirmed ? null : (
+          {isBulkMode && !isConfirmed ? (
             <input
               type="checkbox"
               checked={selectedIds.includes(row.id)}
@@ -143,7 +153,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
               aria-label={`${row.date} ${row.rawContent} 고르기`}
               className="mt-1 h-4 w-4 shrink-0"
             />
-          )}
+          ) : null}
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-[var(--color-text)]">
               <span className="min-w-0 break-words">
@@ -179,14 +189,11 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
               <p className="mt-1 text-sm text-[var(--color-danger)]">분류를 직접 골라 주세요.</p>
             )}
           </div>
-          {isConfirmed ? null : (
+          {isConfirmed || isBulkMode ? null : (
             <button
               type="button"
               aria-expanded={isOpen}
-              onClick={() => {
-                setSelectedIds([]);
-                setOpenId(isOpen ? null : row.id);
-              }}
+              onClick={() => setOpenId(isOpen ? null : row.id)}
               className={getButtonClassName({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
             >
               {row.entries.length > 0 ? '고치기' : '분류'}
@@ -269,6 +276,22 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
           </details>
         </>
       )}
+
+      {!isConfirmed && rows.length > 1 ? (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            aria-pressed={isBulkMode}
+            onClick={handleToggleBulkMode}
+            className={getButtonClassName({ variant: 'secondary' })}
+          >
+            {isBulkMode ? '여러 건 분류 그만하기' : '여러 건 한 번에 분류'}
+          </button>
+          {isBulkMode ? (
+            <p className="text-sm text-[var(--color-muted)]">분류와 문구가 같은 거래를 모두 체크하세요.</p>
+          ) : null}
+        </div>
+      ) : null}
 
       {unclassified.length > 0 ? (
         <>

@@ -18,6 +18,7 @@ type UploadResult = {
   new_count: number;
   duplicate_count: number;
   updated_count: number;
+  auto_count: number;
 };
 
 /**
@@ -44,7 +45,11 @@ export default function FinanceUploadPanel({ uploadedUntil }: { uploadedUntil: s
   const saveMutation = useMutation({
     mutationFn: (nextFile: File) => postBankFile(nextFile, false),
     onSuccess: (result) => {
-      showToast({ variant: 'success', message: `새 거래 ${result.new_count}건을 저장했습니다.` });
+      showToast({
+        variant: 'success',
+        message: `새 거래 ${result.new_count}건을 저장했습니다.`,
+        description: result.auto_count > 0 ? `헌금·이자 등 ${result.auto_count}건은 자동으로 분류했습니다.` : undefined,
+      });
       handleReset();
       router.refresh();
     },

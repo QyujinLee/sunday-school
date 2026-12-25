@@ -60,7 +60,7 @@ export default function FinanceReportForm({ reportId, initialValues }: FinanceRe
       <FormField label="제목" required>
         <input name="title" required maxLength={50} defaultValue={initialValues.title} className={INPUT_CLASS_NAME} />
       </FormField>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         <FormField label="시작일" required>
           <input
             name="start_date"
