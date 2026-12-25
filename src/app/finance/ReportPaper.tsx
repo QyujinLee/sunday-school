@@ -104,14 +104,14 @@ export function ReportColumn({
 export default function ReportPaper({
   title,
   period,
-  notice,
+  printedOn,
   summary,
   footer,
   children,
 }: {
   title: string;
-  period?: string;
-  notice?: string;
+  period: string;
+  printedOn: string;
   summary: SummaryCell[];
   footer?: string;
   children: ReactNode;
@@ -131,15 +131,12 @@ export default function ReportPaper({
           </h1>
           <p className="shrink-0 text-left sm:text-right print:text-right text-[var(--color-muted)]">
             서광주일학교
-            {period ? (
-              <>
-                <br />
-                {period}
-              </>
-            ) : null}
+            <br />
+            {period}
+            <br />
+            출력일 {printedOn}
           </p>
         </header>
-        {notice ? <p className="mt-3 font-bold text-[var(--color-expense)]">{notice}</p> : null}
         <dl className="my-5 flex flex-wrap border border-[var(--color-border-strong)] print:flex-nowrap">
           {summary.map((cell) => (
             <div
