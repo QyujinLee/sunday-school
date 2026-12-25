@@ -1,13 +1,7 @@
 import type { FinanceEntry, FinanceReport, FinanceTransaction, Prisma } from '@prisma/client';
 
 import { CARRYOVER_CATEGORY, type FinanceCategory } from '@/lib/finance/categories';
-import {
-  buildEventReport,
-  buildFinanceReport,
-  getConfirmBlockers,
-  getPreviousBalance,
-  isEventSettled,
-} from '@/lib/finance/report';
+import { buildFinanceReport, getConfirmBlockers, getPreviousBalance } from '@/lib/finance/report';
 import {
   type FinanceHistory,
   type FinanceSuggestion,
@@ -277,37 +271,21 @@ export async function cancelReportConfirm(reportId: string) {
 }
 
 /**
- * 재정보고 목록을 조회한다. 일반 교사에게는 확정된 보고서와 모두 확정된 행사만 돌려준다.
+ * 재정보고 목록을 조회한다. 일반 교사에게는 확정된 보고서만 돌려준다.
  */
 export async function getFinanceOverview(isAdmin: boolean) {
   const reports = await prisma.financeReport.findMany({
     where: isAdmin ? undefined : { confirmedAt: { not: null } },
     orderBy: { startDate: 'desc' },
   });
-  const eventEntries = await prisma.financeEntry.findMany({
-    where: { eventName: { not: null } },
-    select: { eventName: true, transaction: { select: { transactedAt: true } } },
-    orderBy: { transaction: { transactedAt: 'desc' } },
-  });
-  const confirmedReports = reports.filter((report) => report.confirmedAt);
-  const datesByEvent = new Map<string, Date[]>();
 
-  for (const { eventName, transaction } of eventEntries) {
-    datesByEvent.set(eventName!, [...(datesByEvent.get(eventName!) ?? []), transaction.transactedAt]);
-  }
-
-  return {
-    reports: reports.map((report) => ({
-      id: report.id,
-      title: report.title,
-      startDate: report.startDate,
-      endDate: report.endDate,
-      confirmedAt: report.confirmedAt,
-    })),
-    eventNames: [...datesByEvent]
-      .filter(([, dates]) => isAdmin || isEventSettled(dates, confirmedReports))
-      .map(([eventName]) => eventName),
-  };
+  return reports.map((report) => ({
+    id: report.id,
+    title: report.title,
+    startDate: report.startDate,
+    endDate: report.endDate,
+    confirmedAt: report.confirmedAt,
+  }));
 }
 
 /**
@@ -464,26 +442,4 @@ export async function getPrintableReport(reportId: string, isAdmin: boolean) {
       getPreviousBalance(transactions, report.startDate)
     ),
   };
-}
-
-/**
- * 행사 결산을 계산한다. 일반 교사에게는 행사 거래가 모두 확정된 뒤에만 돌려준다.
- */
-export async function getPrintableEventReport(eventName: string, isAdmin: boolean) {
-  const transactions = await prisma.financeTransaction.findMany({
-    where: { entries: { some: { eventName } } },
-    orderBy: TRANSACTION_ORDER,
-    include: WITH_ENTRIES,
-  });
-  const confirmedReports = await prisma.financeReport.findMany({ where: { confirmedAt: { not: null } } });
-  const isSettled = isEventSettled(
-    transactions.map((row) => row.transactedAt),
-    confirmedReports
-  );
-
-  if (transactions.length === 0 || (!isAdmin && !isSettled)) {
-    return null;
-  }
-
-  return { eventName, isSettled, summary: buildEventReport(transactions, eventName) };
 }

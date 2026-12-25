@@ -161,7 +161,7 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
               className={INPUT_CLASS_NAME}
             />
           </FormField>
-          <FormField label="행사 이름" showOptional hint="따로 결산할 행사일 때만 적습니다.">
+          <FormField label="행사 이름" showOptional hint="적으면 보고서에서 이 이름으로 묶입니다.">
             <input
               maxLength={50}
               list="finance-events"
@@ -172,11 +172,7 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
             />
           </FormField>
           {line.category === DONATION_CATEGORY ? (
-            <FormField
-              label="후원자"
-              showOptional
-              hint="행사 결산에만 나옵니다. 이름을 밝히지 않으면 '익명'으로 적습니다."
-            >
+            <FormField label="후원자" showOptional hint="기록용이며 보고서에는 나오지 않습니다.">
               <input
                 maxLength={50}
                 value={line.donorName}

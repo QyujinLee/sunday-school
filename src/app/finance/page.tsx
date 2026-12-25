@@ -27,7 +27,7 @@ export default async function FinancePage() {
   }
 
   const { isAdmin } = guardResult;
-  const [{ reports, eventNames }, adminOverview] = await Promise.all([
+  const [reports, adminOverview] = await Promise.all([
     getFinanceOverview(isAdmin),
     isAdmin ? getFinanceAdminOverview() : null,
   ]);
@@ -93,25 +93,6 @@ export default async function FinancePage() {
             })}
           </ul>
         )}
-
-        {eventNames.length > 0 ? (
-          <>
-            <h2 className="mt-8 text-base font-semibold text-[var(--color-text)]">행사 결산</h2>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {eventNames.map((eventName) => (
-                <li key={eventName}>
-                  <Link
-                    href={{ pathname: '/finance/event-report', query: { event_name: eventName } }}
-                    prefetch={false}
-                    className={getButtonClassName({ variant: 'secondary' })}
-                  >
-                    {eventName}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
       </section>
     </main>
   );

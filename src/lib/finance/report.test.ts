@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   type FinanceEntryInput,
   type ReportTransaction,
-  buildEventReport,
   buildFinanceReport,
   getConfirmBlockers,
   getPreviousBalance,
-  isEventSettled,
 } from '@/lib/finance/report';
 import { toKstDateFromYmd } from '@/utils/date';
 
@@ -95,18 +93,6 @@ describe('buildFinanceReport', () => {
   });
 });
 
-describe('buildEventReport', () => {
-  it('행사 줄만 모아 후원자 이름과 함께 결산한다', () => {
-    const summary = buildEventReport(TRANSACTIONS, EVENT);
-
-    expect(summary).toMatchObject({ incomeTotal: 50000, expenseTotal: 40000 });
-    expect(summary.incomeLines.map((line) => line.title)).toEqual([
-      '여름성경학교 후원금 - 가나다',
-      '여름성경학교 후원금 - 익명',
-    ]);
-  });
-});
-
 describe('getPreviousBalance', () => {
   it('앞 보고서의 마지막 잔액과 이어진다', () => {
     expect(getPreviousBalance(TRANSACTIONS, toKstDateFromYmd('2026-07-29'))).toBe(0);
@@ -140,17 +126,5 @@ describe('getConfirmBlockers', () => {
 
     expect(blockers).toHaveLength(1);
     expect(blockers[0]).toContain(message);
-  });
-});
-
-describe('isEventSettled', () => {
-  it('행사 거래가 모두 확정된 기간에 있을 때만 참이다', () => {
-    const dates = [toKstDateFromYmd('2026-07-30'), new Date('2026-09-30T23:59:59+09:00')];
-
-    expect(isEventSettled(dates, [period('2026-07-29', '2026-09-30')])).toBe(true);
-    expect(isEventSettled([...dates, toKstDateFromYmd('2026-10-01')], [period('2026-07-29', '2026-09-30')])).toBe(
-      false
-    );
-    expect(isEventSettled([], [])).toBe(false);
   });
 });

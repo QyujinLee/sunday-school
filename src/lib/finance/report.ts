@@ -4,7 +4,7 @@ import {
   INCOME_CATEGORIES,
   OTHER_INCOME_CATEGORY,
 } from '@/lib/finance/categories';
-import { findMissingRanges, isInPeriod } from '@/lib/finance/transactions';
+import { findMissingRanges } from '@/lib/finance/transactions';
 import { addDays, formatDateToKoreanYmd, getKoreanDateParts } from '@/utils/date';
 
 export type FinanceEntryInput = {
@@ -45,13 +45,6 @@ export type FinanceReportSummary = {
   incomeGroups: ReportGroup[];
   otherIncomeGroup: ReportGroup | null;
   expenseGroups: ReportGroup[];
-};
-
-export type EventReportSummary = {
-  incomeTotal: number;
-  expenseTotal: number;
-  incomeLines: ReportLine[];
-  expenseLines: ReportLine[];
 };
 
 const UNCLASSIFIED_GROUP = '미분류';
@@ -152,7 +145,7 @@ export function buildFinanceReport(transactions: ReportTransaction[], previousBa
 
       incomeTotal += amount;
 
-      // 같은 행사의 후원금은 한 줄로 합친다. 누가 냈는지는 행사 결산에만 싣는다.
+      // 같은 행사의 후원금은 한 줄로 합친다. 누가 냈는지는 보고서에 싣지 않는다.
       const mergeKey = entry.eventName ? JSON.stringify([entry.eventName, entry.category, line.title]) : null;
       const mergedLine = mergeKey ? mergedIncomeLines.get(mergeKey) : undefined;
 
@@ -179,36 +172,6 @@ export function buildFinanceReport(transactions: ReportTransaction[], previousBa
     otherIncomeGroup,
     expenseGroups: [...events.values(), ...sortGroups(expense, EXPENSE_CATEGORIES)],
   };
-}
-
-/**
- * 행사 이름이 같은 줄을 기간과 무관하게 모아 결산한다. 후원자 이름을 함께 표시한다.
- */
-export function buildEventReport(transactions: ReportTransaction[], eventName: string): EventReportSummary {
-  const summary: EventReportSummary = { incomeTotal: 0, expenseTotal: 0, incomeLines: [], expenseLines: [] };
-
-  for (const transaction of transactions) {
-    for (const entry of transaction.entries.filter((item) => item.eventName === eventName)) {
-      const isIncome = transaction.amount > 0;
-      const amount = Math.abs(entry.amount);
-      const title = formatEntryTitle(entry.title, entry.place);
-      const line = {
-        dateLabel: getEntryDateLabel(transaction, entry.category),
-        title: entry.donorName ? `${title} - ${entry.donorName}` : title,
-        amount,
-      };
-
-      if (isIncome) {
-        summary.incomeTotal += amount;
-        summary.incomeLines.push(line);
-      } else {
-        summary.expenseTotal += amount;
-        summary.expenseLines.push(line);
-      }
-    }
-  }
-
-  return summary;
 }
 
 /**
@@ -277,14 +240,4 @@ export function getConfirmBlockers({
   }
 
   return blockers;
-}
-
-/**
- * 행사 거래가 모두 확정된 보고서에 들어갔는지 확인한다. 일반 교사에게 결산을 보여도 되는지 판정하는 데 쓴다.
- */
-export function isEventSettled(transactionDates: Date[], confirmedPeriods: ReportPeriod[]): boolean {
-  return (
-    transactionDates.length > 0 &&
-    transactionDates.every((date) => confirmedPeriods.some((period) => isInPeriod(date, period)))
-  );
 }

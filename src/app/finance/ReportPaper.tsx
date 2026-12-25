@@ -52,7 +52,7 @@ export function GroupTable({ group, tone }: { group: ReportGroup; tone: Tone }) 
 /**
  * 날짜·내용·금액 줄을 렌더링한다. 줄 중간에서 쪽이 나뉘지 않게 한다.
  */
-export function LineRows({ lines }: { lines: ReportLine[] }) {
+function LineRows({ lines }: { lines: ReportLine[] }) {
   return (
     <tbody>
       {lines.map((line, index) => (
@@ -99,7 +99,7 @@ export function ReportColumn({
 }
 
 /**
- * 재정보고와 행사 결산이 함께 쓰는 A4 문서 틀을 렌더링한다. 인쇄할 때는 종이 부분만 남는다.
+ * 재정보고서의 A4 문서 틀을 렌더링한다. 인쇄할 때는 종이 부분만 남는다.
  */
 export default function ReportPaper({
   title,
