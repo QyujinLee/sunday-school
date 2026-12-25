@@ -143,7 +143,7 @@ export default function AppShell({ children, role, approvalStatus, isActive, use
 
   return (
     <>
-      <header className="sticky top-0 z-50 flex h-[var(--header-height-mobile)] items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 sm:h-[var(--header-height-desktop)] sm:px-6">
+      <header className="sticky top-0 z-50 flex h-[var(--header-height-mobile)] items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 print:hidden sm:h-[var(--header-height-desktop)] sm:px-6">
         <Link href={logoHref} prefetch={false} className="flex items-center gap-2 sm:gap-2.5">
           <Image
             src="/img/img_main_logo.png"
@@ -196,7 +196,7 @@ export default function AppShell({ children, role, approvalStatus, isActive, use
 
       {shouldShowMenu ? (
         <div className="flex">
-          <aside className="sticky top-[var(--header-height-mobile)] hidden h-[calc(100dvh-var(--header-height-mobile))] w-44 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-4 md:flex md:top-[var(--header-height-desktop)] md:h-[calc(100dvh-var(--header-height-desktop))]">
+          <aside className="sticky top-[var(--header-height-mobile)] hidden h-[calc(100dvh-var(--header-height-mobile))] w-44 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-4 md:flex print:hidden md:top-[var(--header-height-desktop)] md:h-[calc(100dvh-var(--header-height-desktop))]">
             <nav className="space-y-1">
               {menuItems.map((item) => {
                 const active = isActiveMenu(pathname, item.url);

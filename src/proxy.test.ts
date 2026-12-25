@@ -68,7 +68,7 @@ describe('proxy - 미로그인', () => {
     expect(redirectTarget(await proxy(request('/login')))).toBeNull();
   });
 
-  it('홈(/)도 로그인으로 보낸다 - 비로그인에게 메뉴의 외부 링크(재정 관리 등)가 노출되지 않도록', async () => {
+  it('홈(/)도 로그인으로 보낸다 - 비로그인에게 메뉴의 외부 링크(회의록 등)가 노출되지 않도록', async () => {
     expect(redirectTarget(await proxy(request('/')))).toBe('/login?callback_url=%2F');
   });
 
@@ -246,6 +246,8 @@ describe('proxy - API 요청', () => {
     ['비활성', { approvalStatus: 'APPROVED', role: 'TEACHER', isActive: false }],
   ])('%s 교사의 API 요청은 상태 페이지 리다이렉트 대신 403을 반환한다', async (_label, token) => {
     getTokenMock.mockResolvedValue(token);
+
+    expect((await proxy(request('/api/finance/transactions'))).status).toBe(403);
 
     const response = await proxy(request('/api/attendance/interactive'));
 

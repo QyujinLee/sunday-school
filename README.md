@@ -166,6 +166,7 @@ docs/                     # 기획·정책·계획 문서
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth 클라이언트 |
 | `ADMIN_EMAILS` | 쉼표로 구분한 관리자 이메일. 이 이메일로 로그인하면 승인 없이 `ADMIN`이 됩니다 |
 | `GOOGLE_CALENDAR_ID` / `GOOGLE_CALENDAR_API_KEY` | 대시보드 주간 일정을 읽을 캘린더 |
+| `FINANCE_EXCEL_PASSWORD` | 카카오뱅크 거래내역 엑셀의 열기 비밀번호. 없으면 재정보고 업로드가 안 됩니다 |
 | `NEXT_PUBLIC_SITE_URL` | (선택) 메타데이터 기준 URL. `NEXTAUTH_URL`이 없을 때 사용 |
 
 #### 로컬에서 구글 로그인이 안 될 때
@@ -210,4 +211,4 @@ Vercel에 배포합니다. 빌드 명령(`yarn build`)에 `prisma migrate deploy
 | [`docs/PROJECT_POLICY.md`](docs/PROJECT_POLICY.md) | 운영 정책 |
 | [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) | 남은 개선 작업과 결정 사항 |
 | [`docs/FEATURE_PLAN.md`](docs/FEATURE_PLAN.md) | 신규 기능 계획과 하루 단위 일정 |
-| [`docs/FINANCE_REPORT_PLAN.md`](docs/FINANCE_REPORT_PLAN.md) | 재정보고 기능 계획 (카카오뱅크 거래내역 → 분기 보고서) |
+| [`docs/FINANCE_REPORT_PLAN.md`](docs/FINANCE_REPORT_PLAN.md) | 재정보고 기능의 결정 사항과 규칙 (카카오뱅크 거래내역 → 분기 보고서) |

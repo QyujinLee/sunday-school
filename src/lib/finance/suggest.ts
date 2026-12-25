@@ -1,0 +1,107 @@
+import { CARRYOVER_CATEGORY, type FinanceCategory, OTHER_INCOME_CATEGORY } from '@/lib/finance/categories';
+import { getKoreanYear } from '@/utils/date';
+
+export type FinanceSuggestion = {
+  category: FinanceCategory | '';
+  title: string;
+  place: string;
+  eventName: string;
+};
+
+type SuggestTarget = {
+  transactedAt: Date;
+  amount: number;
+  bankType: string;
+  rawContent: string;
+};
+
+export type FinanceHistory = Map<string, FinanceSuggestion>;
+
+const EVENT_WORDS = /성경학교|강습|수련회|캠프/;
+
+// 위에서부터 처음 맞는 규칙을 쓴다. 단어가 겹치는 거래가 많아 순서가 결과를 바꾼다.
+const EXPENSE_RULES: ReadonlyArray<[RegExp, FinanceCategory]> = [
+  [/달란트/, '달란트'],
+  [/유아부.*후원|후원.*유아부/, '유아부 후원'],
+  [/교사|선생|스승/, '교사 섬김'],
+  [/감사|축의금|조의금/, '감사·경조'],
+  [/생일|선물|꽃|케이크|케잌|케익|어린이날|성탄|부활절|졸업|행사/, '행사·선물'],
+  [/간식|식비|식사|음료|카페|주스|쥬스|피자|치킨|김밥|잼|빵|떡|과자|마트/, '간식·식비'],
+  [/커피/, '교사 섬김'],
+  [/교재|재료|스티커|문구|웨건|비품|인쇄|프린트/, '교재·비품'],
+];
+
+const INCOME_RULES: ReadonlyArray<[RegExp, FinanceCategory, string]> = [
+  [/성탄.*헌금/, '감사·절기 헌금', '성탄 헌금'],
+  [/감사.*헌금/, '감사·절기 헌금', '감사 헌금'],
+  [/(주일|주정).*헌금/, '주정 헌금', '주정 헌금'],
+  [/지원/, '지원금', '지원금'],
+  [/후원/, '후원금', '후원금'],
+];
+
+/**
+ * 통장 원문에서 앞의 날짜와 반복 공백을 떼어, 지난 기록과 비교할 문구를 만든다.
+ */
+export function normalizeContent(rawContent: string): string {
+  return rawContent
+    .replace(/^\d{1,2}\/\d{1,2}\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * 입금과 출금을 나눠 지난 기록을 찾는 키를 만든다.
+ */
+export function getHistoryKey(target: Pick<SuggestTarget, 'amount' | 'rawContent'>): string {
+  return `${target.amount > 0 ? '+' : '-'}${normalizeContent(target.rawContent)}`;
+}
+
+/**
+ * 거래의 분류와 문구를 추천한다. 사람이 확인해 저장하기 전까지는 분류된 것으로 보지 않는다.
+ * 용도를 알 수 없으면 짐작하지 않고 분류를 비워 둔다.
+ */
+export function suggestEntry(
+  target: SuggestTarget,
+  history: FinanceHistory,
+  isFirstDeposit: boolean
+): FinanceSuggestion {
+  const empty: FinanceSuggestion = { category: '', title: '', place: '', eventName: '' };
+
+  if (isFirstDeposit) {
+    return { ...empty, category: CARRYOVER_CATEGORY, title: '이전 통장 이월금' };
+  }
+
+  if (target.amount > 0 && /예금이자|캐시백/.test(target.bankType)) {
+    const title = target.bankType.includes('캐시백') ? '체크카드 캐시백' : '예금이자';
+    return { ...empty, category: OTHER_INCOME_CATEGORY, title };
+  }
+
+  const content = normalizeContent(target.rawContent);
+  const past = content ? history.get(getHistoryKey(target)) : undefined;
+
+  if (past) {
+    return past;
+  }
+
+  if (target.amount > 0) {
+    const rule = INCOME_RULES.find(([pattern]) => pattern.test(content));
+    return rule ? { ...empty, category: rule[1], title: rule[2] } : empty;
+  }
+
+  const category = EXPENSE_RULES.find(([pattern]) => pattern.test(content))?.[1];
+
+  if (EVENT_WORDS.test(content)) {
+    return {
+      ...empty,
+      category: category ?? '행사·선물',
+      eventName: `${getKoreanYear(target.transactedAt)} 여름성경학교`,
+    };
+  }
+
+  if (category) {
+    return { ...empty, category };
+  }
+
+  // 단어로 알 수 없는 카드 결제는 가게 이름일 가능성이 커 장소에만 채운다.
+  return target.bankType === '체크카드결제' ? { ...empty, place: content } : empty;
+}

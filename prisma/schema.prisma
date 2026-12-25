@@ -116,3 +116,65 @@ model TalentTransaction {
   @@index([teacherId])
   @@index([studentId, transactedAt])
 }
+
+/// 은행 거래(고치지 않는 사실). 보고서에 싣는 분류와 문구는 FinanceEntry에 둔다.
+model FinanceTransaction {
+  id            String         @id @default(cuid())
+  transactedAt  DateTime
+  /// 같은 시각에 일어난 거래의 순서
+  sameTimeOrder Int            @default(0)
+  /// 출금은 음수
+  amount        Int
+  balanceAfter  Int
+  bankType      String
+  /// 통장 원문. 사람 이름이 있을 수 있어 관리자에게만 보여준다.
+  rawContent    String
+  createdAt     DateTime       @default(now())
+
+  entries       FinanceEntry[]
+
+  @@unique([transactedAt, amount, balanceAfter])
+}
+
+/// 보고서에 싣는 줄. 한 거래의 줄 금액을 더하면 거래금액과 같다.
+model FinanceEntry {
+  id            String             @id @default(cuid())
+  transactionId String
+  position      Int                @default(0)
+  amount        Int
+  category      String
+  title         String
+  place         String?
+  eventName     String?
+  donorName     String?
+  updatedByName String
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  transaction   FinanceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([eventName])
+}
+
+/// 엑셀로 빠짐없이 받은 기간. 보고 기간이 모두 덮였는지 확인하는 데 쓴다.
+model FinanceUpload {
+  id             String   @id @default(cuid())
+  startDate      DateTime
+  endDate        DateTime
+  uploadedByName String
+  createdAt      DateTime @default(now())
+}
+
+model FinanceReport {
+  id              String    @id @default(cuid())
+  title           String
+  startDate       DateTime  @unique
+  endDate         DateTime
+  confirmedByName String?
+  /// null이면 작성 중
+  confirmedAt     DateTime?
+  /// 확정할 때마다 1씩 늘어난다. 2 이상이면 수정본이다.
+  confirmCount    Int       @default(0)
+  createdAt       DateTime  @default(now())
+}

@@ -24,8 +24,10 @@
     "@tanstack/react-query-devtools": "^5.91.3",
     "next": "^16.1.6",
     "next-auth": "^4.24.13",
+    "officecrypto-tool": "0.0.19",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
+    "read-excel-file": "9.3.32",
     "recharts": "3.7.0",
     "tailwindcss": "^4.1.18",
     "zod": "^4.3.6"

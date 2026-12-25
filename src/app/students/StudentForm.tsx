@@ -7,12 +7,10 @@ import { useRouter } from 'next/navigation';
 import { Gender, Relationship } from '@prisma/client';
 
 import ActionModal, { type ActionModalButton } from '@/components/common/ActionModal';
+import FormField, { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import RestrictedInput from '@/components/common/RestrictedInput';
 import { useToast } from '@/components/common/ToastProvider';
 import type { StudentInputPayload } from '@/lib/validation/student';
-
-const INPUT_CLASS_NAME =
-  'rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] outline-none transition focus:border-[var(--color-primary)]';
 
 type StudentFormMode = 'create' | 'edit';
 
@@ -28,41 +26,6 @@ type MutationErrorResponse = {
   message: string;
   errors?: Record<string, string>;
 };
-
-/**
- * 폼 필드 라벨을 렌더링한다.
- */
-function FieldLabel({
-  label,
-  required = false,
-  showOptional = false,
-}: {
-  label: string;
-  required?: boolean;
-  showOptional?: boolean;
-}) {
-  return (
-    <span className="text-sm font-medium text-[var(--color-text)]">
-      {label}
-      {required ? (
-        <span className="ml-1 text-[var(--color-primary)]">*</span>
-      ) : showOptional ? (
-        <span className="ml-1 text-xs text-[var(--color-muted)]">(선택)</span>
-      ) : null}
-    </span>
-  );
-}
-
-/**
- * 필드 하단에 검증 오류 메시지를 렌더링한다.
- */
-function FieldError({ message }: { message?: string }) {
-  if (!message) {
-    return null;
-  }
-
-  return <span className="text-xs text-[var(--color-danger)]">{message}</span>;
-}
 
 /**
  * 학생 등록/수정 폼을 렌더링하고 API를 통해 저장한다.
@@ -216,38 +179,34 @@ export default function StudentForm({ mode, studentId, initialValues }: StudentF
     <>
       <form onSubmit={handleSubmit} className="mt-6 grid gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="grid gap-1.5">
-            <FieldLabel label="이름" required />
+          <FormField label="이름" required error={fieldErrors.name}>
             <input name="name" type="text" defaultValue={initialValues.name} className={INPUT_CLASS_NAME} />
-            <FieldError message={fieldErrors.name} />
-          </label>
+          </FormField>
 
-          <label className="grid gap-1.5">
-            <FieldLabel label="성별" required />
+          <FormField label="성별" required error={fieldErrors.gender}>
             <select name="gender" defaultValue={initialValues.gender} className={INPUT_CLASS_NAME}>
               <option value="">선택</option>
               <option value={Gender.MALE}>남</option>
               <option value={Gender.FEMALE}>여</option>
             </select>
-            <FieldError message={fieldErrors.gender} />
-          </label>
+          </FormField>
 
-          <label className="grid gap-1.5">
-            <FieldLabel label="생년월일" required />
+          <FormField label="생년월일" required error={fieldErrors.birth_date}>
             <input name="birth_date" type="date" defaultValue={initialValues.birth_date} className={INPUT_CLASS_NAME} />
-            <FieldError message={fieldErrors.birth_date} />
-          </label>
+          </FormField>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="grid gap-1.5 sm:col-span-2">
-            <FieldLabel label="주소 (시, 구, 동까지만 입력)" required />
+          <FormField
+            label="주소 (시, 구, 동까지만 입력)"
+            required
+            error={fieldErrors.address}
+            className="sm:col-span-2"
+          >
             <input name="address" type="text" defaultValue={initialValues.address} className={INPUT_CLASS_NAME} />
-            <FieldError message={fieldErrors.address} />
-          </label>
+          </FormField>
 
-          <label className="grid gap-1.5">
-            <FieldLabel label="전화번호" showOptional />
+          <FormField label="전화번호" showOptional error={fieldErrors.phone}>
             <RestrictedInput
               filterType="phone"
               name="phone"
@@ -258,24 +217,20 @@ export default function StudentForm({ mode, studentId, initialValues }: StudentF
               defaultValue={initialValues.phone}
               className={INPUT_CLASS_NAME}
             />
-            <FieldError message={fieldErrors.phone} />
-          </label>
+          </FormField>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="grid gap-1.5">
-            <FieldLabel label="보호자 성함" />
+          <FormField label="보호자 성함" error={fieldErrors.guardian_name}>
             <input
               name="guardian_name"
               type="text"
               defaultValue={initialValues.guardian_name}
               className={INPUT_CLASS_NAME}
             />
-            <FieldError message={fieldErrors.guardian_name} />
-          </label>
+          </FormField>
 
-          <label className="grid gap-1.5">
-            <FieldLabel label="관계" />
+          <FormField label="관계" error={fieldErrors.guardian_relationship}>
             <select
               name="guardian_relationship"
               defaultValue={initialValues.guardian_relationship}
@@ -288,11 +243,9 @@ export default function StudentForm({ mode, studentId, initialValues }: StudentF
               <option value={Relationship.GRANDMOTHER}>조모</option>
               <option value={Relationship.ETC}>기타</option>
             </select>
-            <FieldError message={fieldErrors.guardian_relationship} />
-          </label>
+          </FormField>
 
-          <label className="grid gap-1.5">
-            <FieldLabel label="보호자 전화번호" />
+          <FormField label="보호자 전화번호" error={fieldErrors.guardian_phone}>
             <RestrictedInput
               filterType="phone"
               name="guardian_phone"
@@ -303,8 +256,7 @@ export default function StudentForm({ mode, studentId, initialValues }: StudentF
               defaultValue={initialValues.guardian_phone}
               className={INPUT_CLASS_NAME}
             />
-            <FieldError message={fieldErrors.guardian_phone} />
-          </label>
+          </FormField>
         </div>
 
         <div className="mt-2 flex justify-end gap-2">

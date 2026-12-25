@@ -4,12 +4,10 @@ import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import FormField, { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import RestrictedInput from '@/components/common/RestrictedInput';
 import { useToast } from '@/components/common/ToastProvider';
 import { TEACHER_GRADE_OPTIONS, type TeacherUpdatePayload } from '@/lib/validation/teacher';
-
-const INPUT_CLASS_NAME =
-  'rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] outline-none transition focus:border-[var(--color-primary)]';
 
 type TeacherEditFormProps = {
   teacherId: string;
@@ -116,29 +114,22 @@ export default function TeacherEditForm({ teacherId, email, isAdmin, isSelf, ini
   return (
     <form onSubmit={handleSubmit} className="mt-6 grid gap-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-medium text-[var(--color-text)]">
-            이름
-            <span className="ml-1 text-[var(--color-primary)]">*</span>
-          </span>
+        <FormField label="이름" required error={fieldErrors.name}>
           <input name="name" type="text" defaultValue={initialValues.name} className={INPUT_CLASS_NAME} />
-          {fieldErrors.name ? <span className="text-xs text-[var(--color-danger)]">{fieldErrors.name}</span> : null}
-        </label>
+        </FormField>
 
-        <label className="grid gap-1.5">
-          <span className="text-sm font-medium text-[var(--color-text)]">이메일</span>
+        <FormField label="이메일">
           <input
             type="text"
             value={email}
             readOnly
             className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-soft)] px-3 py-2 text-sm text-[var(--color-muted)]"
           />
-        </label>
+        </FormField>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-medium text-[var(--color-text)]">연락처</span>
+        <FormField label="연락처" error={fieldErrors.phone}>
           <RestrictedInput
             filterType="phone"
             name="phone"
@@ -149,21 +140,15 @@ export default function TeacherEditForm({ teacherId, email, isAdmin, isSelf, ini
             maxLength={13}
             className={INPUT_CLASS_NAME}
           />
-          {fieldErrors.phone ? <span className="text-xs text-[var(--color-danger)]">{fieldErrors.phone}</span> : null}
-        </label>
+        </FormField>
 
-        <label className="grid gap-1.5">
-          <span className="text-sm font-medium text-[var(--color-text)]">생년월일</span>
+        <FormField label="생년월일" error={fieldErrors.birth_date}>
           <input name="birth_date" type="date" defaultValue={initialValues.birth_date} className={INPUT_CLASS_NAME} />
-          {fieldErrors.birth_date ? (
-            <span className="text-xs text-[var(--color-danger)]">{fieldErrors.birth_date}</span>
-          ) : null}
-        </label>
+        </FormField>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1.5">
-          <span className="text-sm font-medium text-[var(--color-text)]">담당 학년</span>
+        <FormField label="담당 학년" error={fieldErrors.grade}>
           <select name="grade" defaultValue={initialValues.grade} className={INPUT_CLASS_NAME}>
             <option value="">선택</option>
             {TEACHER_GRADE_OPTIONS.map((gradeOption) => (
@@ -172,8 +157,7 @@ export default function TeacherEditForm({ teacherId, email, isAdmin, isSelf, ini
               </option>
             ))}
           </select>
-          {fieldErrors.grade ? <span className="text-xs text-[var(--color-danger)]">{fieldErrors.grade}</span> : null}
-        </label>
+        </FormField>
 
         <label className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-soft)] px-3 py-2 text-sm text-[var(--color-text)]">
           <input

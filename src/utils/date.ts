@@ -101,3 +101,31 @@ export function getLastSundayOfMonthKst(year: number, month: number): Date {
   const lastDay = new Date(Date.UTC(year, month, 0));
   return toKstMidnight(year, month, lastDay.getUTCDate() - lastDay.getUTCDay());
 }
+
+/**
+ * 날짜에 일 단위를 더한다. 음수면 이전 날짜로 이동한다.
+ */
+export function addDays(dateValue: Date, days: number): Date {
+  return new Date(dateValue.getTime() + days * DAY_MS);
+}
+
+/**
+ * yyyy-mm-dd 문자열을 해당 날짜 00:00(KST) Date로 변환한다. 형식 검증은 호출하는 쪽에서 한다.
+ */
+export function toKstDateFromYmd(ymd: string): Date {
+  return new Date(`${ymd}T00:00:00+09:00`);
+}
+
+/**
+ * 날짜가 속한 달력 분기(1~4)를 한국시간 기준으로 반환한다.
+ */
+export function getKoreanQuarter(dateValue: Date): 1 | 2 | 3 | 4 {
+  return Math.ceil(getKoreanDateParts(dateValue).month / 3) as 1 | 2 | 3 | 4;
+}
+
+/**
+ * 날짜가 속한 달력 분기의 마지막 날 00:00(KST)을 반환한다.
+ */
+export function getQuarterEndDateKst(dateValue: Date): Date {
+  return toKstMidnight(getKoreanYear(dateValue), getKoreanQuarter(dateValue) * 3 + 1, 0);
+}

@@ -2,7 +2,9 @@
 /* FontAwesome 기본 CSS를 components 레이어에 넣어 Tailwind 크기 유틸리티(h-*, w-*)가 이기도록 한다 */
 @import '@fortawesome/fontawesome-svg-core/styles.css' layer(components);
 
-:root {
+/* .paper: 인쇄할 문서. 다크 모드에서도 종이처럼 밝은 색을 쓴다 */
+:root,
+.paper {
   --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-surface-soft: #f2f7ff;
@@ -19,6 +21,12 @@
   --color-danger-soft: #fdecef;
   --color-success: #4ca886;
   --color-success-soft: #e8f5ef;
+  --color-income: #1f4e5f;
+  --color-income-soft: #eaf0f2;
+  --color-expense: #9a3b2e;
+  --color-expense-soft: #f9ebe8;
+  --color-neutral: #4a5560;
+  --color-neutral-soft: #eef0f2;
   --color-primary-rgb: 100 149 237;
   --color-danger-rgb: 216 93 102;
   --color-dim-rgb: 90 90 90;
@@ -77,6 +85,12 @@
   --color-danger-soft: #4a252a;
   --color-success: #7bd8b2;
   --color-success-soft: #1f3d33;
+  --color-income: #7fc4d9;
+  --color-income-soft: #1b3a47;
+  --color-expense: #f0a192;
+  --color-expense-soft: #47261f;
+  --color-neutral: #b9c2cc;
+  --color-neutral-soft: #2b3440;
   --color-primary-rgb: 138 180 255;
   --color-danger-rgb: 241 138 146;
   --color-dim-rgb: 20 20 20;
@@ -334,6 +348,22 @@ input[type='reset']:disabled {
   color: var(--color-text);
   background-color: var(--color-surface);
   background-image: none;
+}
+
+@page {
+  size: A4;
+  margin: 14mm 15mm;
+}
+
+@media print {
+  body {
+    width: auto;
+    background: none;
+  }
+
+  .paper {
+    print-color-adjust: exact;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

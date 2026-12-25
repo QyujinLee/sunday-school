@@ -31,11 +31,7 @@ const COMMON_MENU_ITEMS: MenuItem[] = [
     icon: faClipboardList,
     url: 'https://www.notion.so/17a4a84007c58006857be3ab9ee8dc54?source=copy_link',
   },
-  {
-    label: '재정 관리',
-    icon: faSackDollar,
-    url: 'https://docs.google.com/spreadsheets/d/1Ya0NdpwoVj9i7eYvJHZ8ZYx6HZtwY2IRdgemHykMI-g/edit?usp=sharing',
-  },
+  { label: '재정보고', icon: faSackDollar, url: '/finance' },
   {
     label: '자료 모음',
     icon: faFolderOpen,
@@ -46,7 +42,7 @@ const COMMON_MENU_ITEMS: MenuItem[] = [
 
 /**
  * 게스트 모드에서 보여줄 메뉴.
- * 개인정보가 없는 데모 화면만 포함하고 외부 링크(회의록·재정 관리 등)는 제외한다.
+ * 개인정보가 없는 데모 화면만 포함하고 외부 링크(회의록 등)와 재정보고는 제외한다.
  */
 export const GUEST_MENU_ITEMS: MenuItem[] = [
   { label: '대시보드', icon: faChartLine, url: '/guest/dashboard' },
