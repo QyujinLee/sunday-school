@@ -374,3 +374,8 @@ input[type='reset']:disabled {
     transition: none !important;
   }
 }
+
+/* 자동완성 입력칸(datalist)이 선택 상자처럼 보이지 않도록 브라우저 기본 화살표를 숨긴다. */
+input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
