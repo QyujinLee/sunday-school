@@ -186,7 +186,8 @@ export default function AppShell({ children, role, approvalStatus, isActive, use
               <SignOutButton />
             </div>
           </div>
-        ) : (
+        ) : pathname === '/pending' ? null : (
+          // 삭제된 교사는 권한이 없어 비로그인처럼 보이지만 세션이 남아 있어, /login으로 가도 /pending으로 되돌아온다.
           <Link href="/login" prefetch={false} className="btn btn-secondary btn-md">
             로그인
           </Link>
