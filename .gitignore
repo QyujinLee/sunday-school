@@ -47,3 +47,6 @@ docs/AI_SESSION_SCRIPT.md
 
 # local editor settings
 .vscode/settings.json
+
+# 개인 보관용 문서 (커밋 금지)
+/docs/local/

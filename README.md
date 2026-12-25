@@ -205,8 +205,9 @@ Vercel에 배포합니다. 빌드 명령(`yarn build`)에 `prisma migrate deploy
 
 | 문서 | 내용 |
 |---|---|
-| [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) | 코드 작업 규칙 (아키텍처·컨벤션·테스트 정책) |
+| [`AGENTS.md`](AGENTS.md) | 코드 작업 규칙 (아키텍처·컨벤션·테스트 정책). `CLAUDE.md`는 이 파일을 불러오기만 하므로 규칙은 여기만 고친다 |
 | [`docs/PRD.md`](docs/PRD.md) | 기능 요구사항 |
 | [`docs/PROJECT_POLICY.md`](docs/PROJECT_POLICY.md) | 운영 정책 |
 | [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) | 남은 개선 작업과 결정 사항 |
-| [`docs/FEATURE_PLAN.md`](docs/FEATURE_PLAN.md) | 신규 기능 계획 (구글 캘린더 쓰기, 게스트 모드) |
+| [`docs/FEATURE_PLAN.md`](docs/FEATURE_PLAN.md) | 신규 기능 계획과 하루 단위 일정 |
+| [`docs/FINANCE_REPORT_PLAN.md`](docs/FINANCE_REPORT_PLAN.md) | 재정보고 기능 계획 (카카오뱅크 거래내역 → 분기 보고서) |
