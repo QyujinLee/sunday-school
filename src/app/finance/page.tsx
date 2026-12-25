@@ -62,12 +62,7 @@ export default async function FinancePage() {
               return (
                 <li key={report.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div>
-                    <p className="font-semibold text-[var(--color-text)]">
-                      {report.title}
-                      {report.confirmedAt && report.isRevised ? (
-                        <span className="ml-2 text-xs text-[var(--color-muted)]">수정본</span>
-                      ) : null}
-                    </p>
+                    <p className="font-semibold text-[var(--color-text)]">{report.title}</p>
                     <p className="mt-1 text-sm text-[var(--color-muted)]">
                       {formatDateToKoreanYmd(report.startDate)} ~ {formatDateToKoreanYmd(report.endDate)}
                       {report.confirmedAt

@@ -103,7 +103,6 @@ export function ReportColumn({
  */
 export default function ReportPaper({
   title,
-  badge,
   period,
   notice,
   summary,
@@ -111,7 +110,6 @@ export default function ReportPaper({
   children,
 }: {
   title: string;
-  badge?: string;
   period?: string;
   notice?: string;
   summary: SummaryCell[];
@@ -128,10 +126,7 @@ export default function ReportPaper({
       </div>
       <article className="paper mx-auto max-w-[210mm] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-[9.5pt] leading-snug text-[var(--color-text)] sm:p-[14mm] print:max-w-none print:border-0 print:p-0">
         <header className="flex items-end justify-between gap-4 border-b-2 border-[var(--color-income)] pb-3">
-          <h1 className="text-[19pt] leading-tight font-bold text-[var(--color-income)]">
-            {title}
-            {badge ? <span className="ml-2 text-[10pt] text-[var(--color-expense)]">{badge}</span> : null}
-          </h1>
+          <h1 className="text-[19pt] leading-tight font-bold text-[var(--color-income)]">{title}</h1>
           <p className="shrink-0 text-right text-[var(--color-muted)]">
             서광주일학교
             {period ? (

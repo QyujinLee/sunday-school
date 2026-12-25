@@ -174,7 +174,7 @@ model FinanceReport {
   confirmedByName String?
   /// null이면 작성 중
   confirmedAt     DateTime?
-  /// 확정할 때마다 1씩 늘어난다. 2 이상이면 수정본이다.
+  /// 확정할 때마다 1씩 늘어난다. 2 이상이면 고쳐서 다시 확정한 보고서다(화면에는 표시하지 않는다).
   confirmCount    Int       @default(0)
   createdAt       DateTime  @default(now())
 }

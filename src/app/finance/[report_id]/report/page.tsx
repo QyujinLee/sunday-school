@@ -33,7 +33,6 @@ export default async function ReportPage({ params }: ReportPageProps) {
   return (
     <ReportPaper
       title={report.title}
-      badge={confirmed && report.isRevised ? '수정본' : undefined}
       period={`${start.year}. ${start.month}. ${start.day}. ~ ${endYear}${end.month}. ${end.day}.`}
       notice={confirmed ? undefined : '작성 중인 보고서입니다. 확정 전이라 내용이 바뀔 수 있습니다.'}
       summary={[

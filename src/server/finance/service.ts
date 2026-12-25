@@ -303,7 +303,6 @@ export async function getFinanceOverview(isAdmin: boolean) {
       startDate: report.startDate,
       endDate: report.endDate,
       confirmedAt: report.confirmedAt,
-      isRevised: report.confirmCount > 1,
     })),
     eventNames: [...datesByEvent]
       .filter(([, dates]) => isAdmin || isEventSettled(dates, confirmedReports))
@@ -407,7 +406,6 @@ export async function getReportEditor(reportId: string) {
       end_date: formatDateToKoreanYmd(report.endDate),
       confirmedByName: report.confirmedByName,
       confirmedDate: report.confirmedAt ? formatDateToKoreanYmd(report.confirmedAt) : null,
-      isRevised: report.confirmCount > 1,
     },
     blockers,
     pastValues: {
@@ -461,7 +459,6 @@ export async function getPrintableReport(reportId: string, isAdmin: boolean) {
     startDate: report.startDate,
     endDate: report.endDate,
     confirmedAt: report.confirmedAt,
-    isRevised: report.confirmCount > 1,
     summary: buildFinanceReport(
       transactions.filter((row) => isInPeriod(row.transactedAt, report)),
       getPreviousBalance(transactions, report.startDate)

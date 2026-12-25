@@ -224,9 +224,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
           <h1 className="text-2xl font-bold text-[var(--color-text)]">{report.title}</h1>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
             {report.start_date} ~ {report.end_date}
-            {isConfirmed
-              ? ` · ${report.confirmedDate} ${report.confirmedByName} 확정${report.isRevised ? ' (수정본)' : ''}`
-              : ' · 작성 중'}
+            {isConfirmed ? ` · ${report.confirmedDate} ${report.confirmedByName} 확정` : ' · 작성 중'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -367,7 +365,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
         title={isConfirmed ? '확정 취소' : '보고서 확정'}
         message={
           isConfirmed
-            ? '다시 확정할 때까지 선생님들에게 보이지 않습니다.\n다시 확정하면 수정본으로 표시됩니다.'
+            ? '다시 확정할 때까지 선생님들에게 보이지 않습니다.'
             : '확정하면 모든 선생님이 볼 수 있고, 이 기간의 거래는 고칠 수 없습니다.'
         }
         buttons={[
