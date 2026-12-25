@@ -1,8 +1,10 @@
 import {
   CARRYOVER_CATEGORY,
+  DONATION_CATEGORY,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   OTHER_INCOME_CATEGORY,
+  getEventNameByCategory,
 } from '@/lib/finance/categories';
 import { findMissingRanges } from '@/lib/finance/transactions';
 import { addDays, formatDateToKoreanYmd, getKoreanDateParts } from '@/utils/date';
@@ -12,7 +14,6 @@ export type FinanceEntryInput = {
   category: string;
   title: string;
   place: string | null;
-  eventName: string | null;
   donorName: string | null;
 };
 
@@ -139,14 +140,15 @@ export function buildFinanceReport(transactions: ReportTransaction[], previousBa
 
       if (!isIncome) {
         expenseTotal += amount;
-        pushLine(entry.eventName ? events : expense, entry.eventName ?? entry.category, line);
+        const eventName = getEventNameByCategory(entry.category, transaction.transactedAt);
+        pushLine(eventName ? events : expense, eventName || entry.category, line);
         continue;
       }
 
       incomeTotal += amount;
 
-      // 같은 행사의 후원금은 한 줄로 합친다. 누가 냈는지는 보고서에 싣지 않는다.
-      const mergeKey = entry.eventName ? JSON.stringify([entry.eventName, entry.category, line.title]) : null;
+      // 문구가 같은 후원금은 한 줄로 합친다. 누가 냈는지는 보고서에 싣지 않는다.
+      const mergeKey = entry.category === DONATION_CATEGORY ? line.title : null;
       const mergedLine = mergeKey ? mergedIncomeLines.get(mergeKey) : undefined;
 
       if (mergedLine) {

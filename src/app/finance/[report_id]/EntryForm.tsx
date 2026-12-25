@@ -4,19 +4,17 @@ import { useState } from 'react';
 
 import FormField, { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import { getButtonClassName } from '@/lib/button';
-import { DONATION_CATEGORY, changeCategory, getCategoriesForAmount } from '@/lib/finance/categories';
+import { DONATION_CATEGORY, getCategoriesForAmount } from '@/lib/finance/categories';
 import { formatAmount } from '@/lib/finance/client';
 import type { FinanceEntryPayload } from '@/lib/validation/finance';
 import type { EditorEntry, EditorTransaction } from '@/server/finance/service';
-import { toKstDateFromYmd } from '@/utils/date';
 
 type EntryLine = Omit<EditorEntry, 'amount'> & { amountText: string };
 
 export type EntryItem = { transaction_id: string; entries: FinanceEntryPayload[] };
 
 type EntryFormProps = {
-  /** 두 건 이상이면 같은 내용을 한 번에 지정하고, 나누기는 할 수 없다. */
-  targets: EditorTransaction[];
+  target: EditorTransaction;
   isSaving: boolean;
   onSave: (items: EntryItem[]) => void;
   onCancel: () => void;
@@ -30,45 +28,26 @@ function readAmount(text: string): number {
 }
 
 /**
- * 저장된 줄이 있으면 그 내용으로, 없으면 추천 내용으로 입력칸을 채운다.
+ * 저장된 줄로 입력칸을 채운다.
  */
-function toInitialLines(target: EditorTransaction): EntryLine[] {
-  if (target.entries.length > 0) {
-    return target.entries.map(({ amount, ...entry }) => ({ ...entry, amountText: formatAmount(Math.abs(amount)) }));
-  }
-
-  return [{ ...target.suggestion, donorName: '', amountText: formatAmount(Math.abs(target.amount)) }];
+function toInitialLines({ entries }: EditorTransaction): EntryLine[] {
+  return entries.map(({ amount, ...entry }) => ({ ...entry, amountText: formatAmount(Math.abs(amount)) }));
 }
 
 /**
- * 거래의 분류·문구·장소·행사·후원자를 입력받는다. 한 거래는 여러 줄로 나눌 수 있다.
+ * 거래의 분류·문구·장소·후원자를 입력받는다. 한 거래는 여러 줄로 나눌 수 있다.
  */
-export default function EntryForm({ targets, isSaving, onSave, onCancel }: EntryFormProps) {
-  const [target] = targets;
-  const isBulk = targets.length > 1;
-  const [lines, setLines] = useState(() =>
-    // 후원자는 거래마다 다르므로 여러 건에 첫 거래의 이름을 복사하지 않는다.
-    isBulk ? [{ ...toInitialLines(target)[0], donorName: '' }] : toInitialLines(target)
-  );
+export default function EntryForm({ target, isSaving, onSave, onCancel }: EntryFormProps) {
+  const [lines, setLines] = useState(() => toInitialLines(target));
   const isSplit = lines.length > 1;
   const remaining = Math.abs(target.amount) - lines.reduce((sum, line) => sum + readAmount(line.amountText), 0);
-  const categories = getCategoriesForAmount(target.amount, !isBulk && target.isFirstDeposit);
+  const categories = getCategoriesForAmount(target.amount, target.isFirstDeposit);
 
   /**
    * 한 줄의 일부 값만 바꾼다.
    */
   function handleChangeLine(index: number, change: Partial<EntryLine>) {
     setLines((prev) => prev.map((line, lineIndex) => (lineIndex === index ? { ...line, ...change } : line)));
-  }
-
-  /**
-   * 한 줄의 분류를 바꾸고 행사 이름을 맞춘다.
-   */
-  function handleChangeCategory(index: number, category: string) {
-    handleChangeLine(
-      index,
-      changeCategory(lines[index], category as EntryLine['category'], toKstDateFromYmd(target.date))
-    );
   }
 
   /**
@@ -87,19 +66,18 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    onSave(
-      targets.map((item) => ({
-        transaction_id: item.id,
+    onSave([
+      {
+        transaction_id: target.id,
         entries: lines.map((line) => ({
-          amount: isSplit ? Math.sign(item.amount) * readAmount(line.amountText) : item.amount,
+          amount: isSplit ? Math.sign(target.amount) * readAmount(line.amountText) : target.amount,
           category: line.category,
           title: line.title,
           place: line.place,
-          event_name: line.eventName,
           donor_name: line.category === DONATION_CATEGORY ? line.donorName : null,
         })),
-      }))
-    );
+      },
+    ]);
   }
 
   return (
@@ -134,7 +112,7 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
             <select
               required
               value={line.category}
-              onChange={(event) => handleChangeCategory(index, event.target.value)}
+              onChange={(event) => handleChangeLine(index, { category: event.target.value })}
               className={INPUT_CLASS_NAME}
             >
               <option value="">선택</option>
@@ -160,16 +138,6 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
               list="finance-places"
               value={line.place}
               onChange={(event) => handleChangeLine(index, { place: event.target.value })}
-              className={INPUT_CLASS_NAME}
-            />
-          </FormField>
-          <FormField label="행사 이름" showOptional hint="적으면 보고서에서 이 이름으로 묶입니다.">
-            <input
-              maxLength={50}
-              list="finance-events"
-              placeholder="예: 2026 여름성경학교"
-              value={line.eventName}
-              onChange={(event) => handleChangeLine(index, { eventName: event.target.value })}
               className={INPUT_CLASS_NAME}
             />
           </FormField>
@@ -200,13 +168,11 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
           disabled={isSaving || (isSplit && remaining !== 0)}
           className={getButtonClassName({ variant: 'primary' })}
         >
-          {isSaving ? '저장 중...' : isBulk ? `${targets.length}건 저장` : '저장'}
+          {isSaving ? '저장 중...' : '저장'}
         </button>
-        {isBulk ? null : (
-          <button type="button" onClick={handleAddLine} className={getButtonClassName({ variant: 'secondary' })}>
-            거래 나누기
-          </button>
-        )}
+        <button type="button" onClick={handleAddLine} className={getButtonClassName({ variant: 'secondary' })}>
+          거래 나누기
+        </button>
         <button type="button" onClick={onCancel} className={getButtonClassName({ variant: 'secondary' })}>
           닫기
         </button>

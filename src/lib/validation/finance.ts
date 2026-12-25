@@ -18,7 +18,6 @@ export const financeEntrySchema = z.object({
   category: z.string().min(1, '분류를 선택해 주세요.'),
   title: z.string().trim().min(1, '보고서 문구를 입력해 주세요.').max(100, '보고서 문구는 100자까지 쓸 수 있습니다.'),
   place: optionalText('장소'),
-  event_name: optionalText('행사 이름'),
   donor_name: optionalText('후원자'),
 });
 

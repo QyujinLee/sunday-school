@@ -16,7 +16,6 @@ const entry = (amount: number, category: string, title: string, extra: Partial<F
   category,
   title,
   place: null,
-  eventName: null,
   donorName: null,
   ...extra,
 });
@@ -39,19 +38,12 @@ function fakeTransactions(
 const TRANSACTIONS = fakeTransactions([
   ['2026-07-29', '가짜이름', [entry(50000, '이월금', '이전 통장 이월금')]],
   ['2026-08-03', '8/2 주정헌금', [entry(10000, '주정 헌금', '주정 헌금')]],
-  [
-    '2026-08-05',
-    '가짜이름1',
-    [entry(30000, '후원금', '여름성경학교 후원금', { eventName: EVENT, donorName: '가나다' })],
-  ],
-  ['2026-08-06', '가짜이름2', [entry(20000, '후원금', '여름성경학교 후원금', { eventName: EVENT, donorName: '익명' })]],
+  ['2026-08-05', '가짜이름1', [entry(30000, '후원금', '여름성경학교 후원금', { donorName: '가나다' })]],
+  ['2026-08-06', '가짜이름2', [entry(20000, '후원금', '여름성경학교 후원금', { donorName: '익명' })]],
   [
     '2026-08-08',
     '펜션',
-    [
-      entry(-40000, '행사·선물', '펜션 숙박비용', { eventName: EVENT, place: '가짜펜션' }),
-      entry(-5000, '간식·식비', '음료 구매비용'),
-    ],
+    [entry(-40000, '여름성경학교', '펜션 숙박비용', { place: '가짜펜션' }), entry(-5000, '간식·식비', '음료 구매비용')],
   ],
   ['2026-08-22', '', [entry(100, '기타 수입(이자·캐시백)', '예금이자')]],
   ['2026-09-01', '모름', [], -1000],
@@ -65,7 +57,7 @@ describe('buildFinanceReport', () => {
     expect(report.closingBalance).toBe(TRANSACTIONS.at(-1)!.balanceAfter);
   });
 
-  it('같은 행사 후원금은 한 줄로 합치고 후원자 이름은 싣지 않는다', () => {
+  it('문구가 같은 후원금은 한 줄로 합치고 후원자 이름은 싣지 않는다', () => {
     expect(report.incomeGroups[0]).toEqual({
       name: '후원금',
       total: 50000,

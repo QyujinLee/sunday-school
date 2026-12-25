@@ -125,9 +125,11 @@ export default function ReportPaper({
         <PrintButton fileName={title} />
       </div>
       <article className="paper mx-auto max-w-[210mm] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-[9.5pt] leading-snug text-[var(--color-text)] sm:p-[14mm] print:max-w-none print:border-0 print:p-0">
-        <header className="flex items-end justify-between gap-4 border-b-2 border-[var(--color-income)] pb-3">
-          <h1 className="text-[19pt] leading-tight font-bold text-[var(--color-income)]">{title}</h1>
-          <p className="shrink-0 text-right text-[var(--color-muted)]">
+        <header className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end sm:gap-4 print:flex-row print:items-end print:gap-4 border-b-2 border-[var(--color-income)] pb-3">
+          <h1 className="[overflow-wrap:anywhere] break-keep text-[19pt] leading-tight font-bold text-[var(--color-income)]">
+            {title}
+          </h1>
+          <p className="shrink-0 text-left sm:text-right print:text-right text-[var(--color-muted)]">
             서광주일학교
             {period ? (
               <>

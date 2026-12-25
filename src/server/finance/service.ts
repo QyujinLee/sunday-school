@@ -156,7 +156,6 @@ export async function saveEntries(
           category: entry.category,
           title: entry.title,
           place: entry.place,
-          eventName: entry.event_name,
           donorName: entry.donor_name,
           updatedByName: teacherName,
         }))
@@ -318,7 +317,6 @@ export type EditorEntry = {
   category: string;
   title: string;
   place: string;
-  eventName: string;
   donorName: string;
 };
 
@@ -349,7 +347,6 @@ function buildHistory(transactions: TransactionWithEntries[]): FinanceHistory {
         category: entry.category as FinanceCategory,
         title: entry.title,
         place: entry.place ?? '',
-        eventName: entry.eventName ?? '',
       });
     }
   }
@@ -389,7 +386,6 @@ export async function getReportEditor(reportId: string) {
     pastValues: {
       titles: unique(allEntries.map((entry) => entry.title)),
       places: unique(allEntries.map((entry) => entry.place)),
-      eventNames: unique(allEntries.map((entry) => entry.eventName)),
     },
     transactions: allTransactions
       .filter((row) => isInPeriod(row.transactedAt, report))
@@ -406,7 +402,6 @@ export async function getReportEditor(reportId: string) {
             category: entry.category,
             title: entry.title,
             place: entry.place ?? '',
-            eventName: entry.eventName ?? '',
             donorName: entry.donorName ?? '',
           })),
           updatedByName: row.entries[0]?.updatedByName ?? null,

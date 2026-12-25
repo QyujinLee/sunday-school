@@ -12,6 +12,7 @@ export const INCOME_CATEGORIES = [
 export const EXPENSE_CATEGORIES = [
   '여름성경학교',
   '성탄 행사',
+  '야외예배',
   '교사 섬김',
   '간식·식비',
   '행사·선물',
@@ -39,7 +40,7 @@ export type FinanceCategory =
 export function getEventNameByCategory(category: string, transactedAt: Date): string {
   const { year, month } = getKoreanDateParts(transactedAt);
 
-  if (category === '여름성경학교') {
+  if (category === '여름성경학교' || category === '야외예배') {
     return `${year} ${category}`;
   }
 
@@ -55,17 +56,4 @@ export function getCategoriesForAmount(amount: number, isFirstDeposit: boolean):
   }
 
   return isFirstDeposit ? [CARRYOVER_CATEGORY, ...INCOME_CATEGORIES] : INCOME_CATEGORIES;
-}
-
-/**
- * 분류를 바꾼 값을 만든다. 행사 분류를 고르면 행사 이름을 채우고, 다른 분류로 바꾸면 자동으로 채운 이름만 지운다.
- */
-export function changeCategory<T extends { category: string; eventName: string }>(
-  value: T,
-  category: T['category'],
-  transactedAt: Date
-): T {
-  const isAutoName = value.eventName === getEventNameByCategory(value.category, transactedAt);
-  const eventName = getEventNameByCategory(category, transactedAt) || (isAutoName ? '' : value.eventName);
-  return { ...value, category, eventName };
 }

@@ -12,7 +12,6 @@ const entry = (amount: number, category: string, donorName: string | null = null
   category,
   title: '가짜 문구',
   place: null,
-  event_name: null,
   donor_name: donorName,
 });
 

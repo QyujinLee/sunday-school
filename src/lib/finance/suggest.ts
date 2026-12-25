@@ -1,20 +1,12 @@
-import {
-  CARRYOVER_CATEGORY,
-  type FinanceCategory,
-  OTHER_INCOME_CATEGORY,
-  getEventNameByCategory,
-} from '@/lib/finance/categories';
-import { getKoreanYear } from '@/utils/date';
+import { CARRYOVER_CATEGORY, type FinanceCategory, OTHER_INCOME_CATEGORY } from '@/lib/finance/categories';
 
 export type FinanceSuggestion = {
   category: FinanceCategory | '';
   title: string;
   place: string;
-  eventName: string;
 };
 
 type SuggestTarget = {
-  transactedAt: Date;
   amount: number;
   bankType: string;
   rawContent: string;
@@ -27,6 +19,7 @@ const EXPENSE_RULES: ReadonlyArray<[RegExp, FinanceCategory]> = [
   [/회식/, '교사 섬김'],
   [/성경학교|강습|수련회|캠프/, '여름성경학교'],
   [/성탄|크리스마스/, '성탄 행사'],
+  [/야외 ?예배/, '야외예배'],
   [/달란트/, '달란트 시장'],
   [/후원/, '후원'],
   [/교사|선생|스승/, '교사 섬김'],
@@ -117,7 +110,7 @@ export function suggestEntry(
   history: FinanceHistory,
   isFirstDeposit: boolean
 ): FinanceSuggestion {
-  const empty: FinanceSuggestion = { category: '', title: '', place: '', eventName: '' };
+  const empty: FinanceSuggestion = { category: '', title: '', place: '' };
 
   if (isFirstDeposit) {
     return { ...empty, category: CARRYOVER_CATEGORY, title: '이전 통장 이월금' };
@@ -133,11 +126,7 @@ export function suggestEntry(
   const past = content ? history.get(getHistoryKey(target)) : undefined;
 
   if (past) {
-    // 작년 기록을 그대로 쓰면 올해 지출이 작년 행사에 들어가므로 연도를 거래에 맞춘다.
-    const eventName =
-      getEventNameByCategory(past.category, target.transactedAt) ||
-      past.eventName.replace(/^\d{4}(?= )/, String(getKoreanYear(target.transactedAt)));
-    return { ...past, eventName };
+    return past;
   }
 
   if (target.amount > 0) {
@@ -152,7 +141,6 @@ export function suggestEntry(
       ...empty,
       category,
       title: buildExpenseTitle(content, category),
-      eventName: getEventNameByCategory(category, target.transactedAt),
     };
   }
 

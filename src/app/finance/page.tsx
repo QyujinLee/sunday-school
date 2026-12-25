@@ -34,7 +34,7 @@ export default async function FinancePage() {
 
   return (
     <main className="min-h-screen px-4 py-8 sm:px-6">
-      <section className="mx-auto w-full max-w-5xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8">
+      <section className="mx-auto w-full max-w-5xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 [overflow-wrap:anywhere] break-keep sm:p-8">
         <h1 className="text-2xl font-bold text-[var(--color-text)]">재정보고</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">확정된 보고서를 열어 PDF로 저장할 수 있습니다.</p>
 

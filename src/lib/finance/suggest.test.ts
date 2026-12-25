@@ -7,10 +7,8 @@ import {
   getHistoryKey,
   suggestEntry,
 } from '@/lib/finance/suggest';
-import { toKstDateFromYmd } from '@/utils/date';
 
 const target = (rawContent: string, amount = -10000, bankType = '일반이체') => ({
-  transactedAt: toKstDateFromYmd('2026-08-02'),
   rawContent,
   amount,
   bankType,
@@ -59,6 +57,8 @@ describe('suggestEntry', () => {
     ['여름성경학교 교사 회식', '교사 섬김'],
     ['여름성경학교 교사 강습비', '여름성경학교'],
     ['성탄 행사 선물', '성탄 행사'],
+    ['성탄행사 식사비', '성탄 행사'],
+    ['야외 예배 간식', '야외예배'],
     ['커피', '교사 섬김'],
     ['커피, 김밥', '간식·식비'],
     ['스티커 구매', '교재·비품'],
@@ -80,22 +80,8 @@ describe('suggestEntry', () => {
     expect(suggest('', 100, '캐시백')).toMatchObject({ title: '체크카드 캐시백' });
   });
 
-  it('성경학교 거래에는 그해 행사 이름을 붙인다', () => {
-    expect(suggest('여름성경학교 교재').eventName).toBe('2026 여름성경학교');
-    expect(suggest('여름성경학교 교사 회식').eventName).toBe('');
-  });
-
-  it('작년 기록을 추천할 때 행사 연도를 올해로 바꾸고, 1월의 성탄 지출은 지난해 행사로 본다', () => {
-    const past: FinanceSuggestion = { category: '간식·식비', title: '간식', place: '', eventName: '2025 가을소풍' };
-    const history = new Map([[getHistoryKey(target('소풍 간식')), past]]);
-    const january = { ...target('성탄 소품'), transactedAt: toKstDateFromYmd('2027-01-03') };
-
-    expect(suggestEntry(target('소풍 간식'), history, false).eventName).toBe('2026 가을소풍');
-    expect(suggestEntry(january, new Map(), false).eventName).toBe('2026 성탄 행사');
-  });
-
   it('지난 기록을 단어 규칙보다 먼저 쓰되 앞의 날짜는 무시하고 입출금은 구분한다', () => {
-    const past: FinanceSuggestion = { category: '행사·선물', title: '간식 구매비용', place: '가짜마트', eventName: '' };
+    const past: FinanceSuggestion = { category: '행사·선물', title: '간식 구매비용', place: '가짜마트' };
     const history = new Map([[getHistoryKey(target('7/5 간식')), past]]);
 
     expect(suggestEntry(target('8/9  간식'), history, false)).toEqual(past);
