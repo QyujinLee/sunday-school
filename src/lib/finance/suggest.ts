@@ -61,6 +61,9 @@ export function getHistoryKey(target: Pick<SuggestTarget, 'amount' | 'rawContent
   return `${target.amount > 0 ? '+' : '-'}${normalizeContent(target.rawContent)}`;
 }
 
+const PURCHASED_ITEM =
+  /(선물|꽃|케이크|케잌|케익|간식|음료|커피|주스|쥬스|피자|치킨|김밥|잼|빵|떡|과자|교재|재료|스티커|문구|웨건|비품|소품|상품|물품|용품|준비물|의상|장식)$/;
+
 /**
  * 통장 내용으로 지출 문구를 만든다(예: "피자, 치킨 구매" → "피자·치킨 구매비용"). 사람이 고칠 수 있게 입력칸에 채운다.
  */
@@ -71,15 +74,16 @@ export function buildExpenseTitle(content: string, category: FinanceCategory): s
     return '교사 음료 구매비용';
   }
 
-  if (/(비용|후원|후원금|축의금|조의금)$/.test(title)) {
-    return title;
+  if (/(구매|예약|대여|수리|인쇄|주차|강습|식사|회식|준비)$/.test(title)) {
+    return `${title}비용`;
   }
 
-  if (/비$/.test(title)) {
+  if (/비$/.test(title) && !/(회비|식비)$/.test(title)) {
     return `${title}용`;
   }
 
-  return /(구매|예약|대여|수리|인쇄|주차|강습|식사)$/.test(title) ? `${title}비용` : `${title} 구매비용`;
+  // 헌금·후원처럼 사는 물건이 아닌 지출에 '구매비용'을 붙이지 않도록, 물건으로 끝날 때만 붙인다.
+  return PURCHASED_ITEM.test(title) ? `${title} 구매비용` : title;
 }
 
 /**
