@@ -8,22 +8,27 @@ import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 
 import ActionModal from '@/components/common/ActionModal';
+import { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import { useToast } from '@/components/common/ToastProvider';
 import { getButtonClassName } from '@/lib/button';
+import { changeCategory, getCategoriesForAmount } from '@/lib/finance/categories';
 import { formatAmount, jsonInit, requestFinance } from '@/lib/finance/client';
 import { formatEntryTitle } from '@/lib/finance/report';
 import type { EditorTransaction, getReportEditor } from '@/server/finance/service';
+import { toKstDateFromYmd } from '@/utils/date';
 
 import FinanceReportForm from '../FinanceReportForm';
 import EntryForm, { type EntryItem } from './EntryForm';
 
 type ReportEditorProps = NonNullable<Awaited<ReturnType<typeof getReportEditor>>>;
 
+type Suggestion = EditorTransaction['suggestion'];
+
 /**
- * 추천만으로 바로 저장할 수 있는(분류와 문구가 모두 있는) 거래인지 확인한다.
+ * 분류와 문구가 모두 채워져 바로 저장할 수 있는 거래인지 확인한다.
  */
-function hasFullSuggestion({ suggestion }: EditorTransaction): boolean {
-  return Boolean(suggestion.category && suggestion.title);
+function isReady({ suggestion }: EditorTransaction): boolean {
+  return Boolean(suggestion.category && suggestion.title.trim());
 }
 
 /**
@@ -58,16 +63,23 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
   const router = useRouter();
   const { showToast } = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
+  // 확인 필요 목록에서 고친 내용. 서버의 추천이 새로 와도 고친 거래는 바뀌지 않는다.
+  const [drafts, setDrafts] = useState<Record<string, Suggestion>>({});
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   // 저장한 내용을 바로 보여주고, 서버의 새 목록이 도착하면(base가 바뀌면) 서버 값을 쓴다.
   const [savedView, setSavedView] = useState({ base: transactions, rows: transactions });
-  const rows = savedView.base === transactions ? savedView.rows : transactions;
+  const rows = (savedView.base === transactions ? savedView.rows : transactions).map((row) => ({
+    ...row,
+    suggestion: drafts[row.id] ?? row.suggestion,
+  }));
   const isConfirmed = report.confirmedDate !== null;
   const unclassified = rows.filter((row) => row.entries.length === 0);
   const classified = rows.filter((row) => row.entries.length > 0);
-  const suggested = unclassified.filter(hasFullSuggestion);
+  // '자세히'를 연 거래는 그 안에서 따로 저장한다.
+  const checked = unclassified.filter((row) => isReady(row) && !skippedIds.includes(row.id) && row.id !== openId);
   // 먼저 고른 거래를 기준으로 입력칸을 채우므로, 뒤에 더 골라도 입력하던 내용이 남는다.
   const selected = selectedIds.flatMap((id) => rows.find((row) => row.id === id) ?? []);
   const isMixedSelection = selected.some((row) => row.amount > 0 !== selected[0].amount > 0);
@@ -76,7 +88,8 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
     mutationFn: (items: EntryItem[]) => requestFinance('/api/finance/entries', jsonInit('PUT', { items })),
     onSuccess: (_result, items) => {
       setSavedView({ base: transactions, rows: applyItems(rows, items) });
-      setOpenId(null);
+      // 다른 거래의 '자세히'에 적던 내용은 닫지 않고 남긴다.
+      setOpenId((prev) => (items.some((item) => item.transaction_id === prev) ? null : prev));
       setSelectedIds([]);
       setIsBulkMode(false);
       showToast({ variant: 'success', message: `${items.length}건을 저장했습니다.` });
@@ -100,11 +113,11 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
   });
 
   /**
-   * 분류와 문구가 모두 추천된 거래를 한 번에 저장한다.
+   * 확인 필요 목록에서 체크한 거래를 화면에 보이는 내용대로 저장한다.
    */
-  function handleApplySuggestions() {
+  function handleSaveChecked() {
     saveMutation.mutate(
-      suggested.map(({ id, amount, suggestion }) => ({
+      checked.map(({ id, amount, suggestion }) => ({
         transaction_id: id,
         entries: [
           {
@@ -118,6 +131,20 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
         ],
       }))
     );
+  }
+
+  /**
+   * 확인 필요 거래의 분류나 문구를 고친다.
+   */
+  function handleChangeDraft(id: string, draft: Suggestion) {
+    setDrafts((prev) => ({ ...prev, [id]: draft }));
+  }
+
+  /**
+   * 이번 저장에서 뺄 거래를 고르거나 되돌린다.
+   */
+  function handleToggleSkipped(id: string) {
+    setSkippedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   }
 
   /**
@@ -137,10 +164,58 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
   }
 
   /**
+   * 목록에서 바로 고치는 분류·문구 칸을 렌더링한다. 장소와 행사 이름은 글로만 보여준다.
+   */
+  function renderInlineFields(row: EditorTransaction) {
+    const { suggestion } = row;
+    const name = `${row.date} ${row.rawContent}`;
+    const extra = [
+      suggestion.place ? `장소 ${suggestion.place}` : '',
+      suggestion.eventName ? `행사 ${suggestion.eventName}` : '',
+    ].filter(Boolean);
+
+    return (
+      <>
+        <div className="mt-2 grid gap-2 sm:grid-cols-[12rem_1fr]">
+          <select
+            aria-label={`${name} 분류`}
+            value={suggestion.category}
+            disabled={saveMutation.isPending}
+            onChange={(event) =>
+              handleChangeDraft(
+                row.id,
+                changeCategory(suggestion, event.target.value as Suggestion['category'], toKstDateFromYmd(row.date))
+              )
+            }
+            className={INPUT_CLASS_NAME}
+          >
+            <option value="">분류 선택</option>
+            {getCategoriesForAmount(row.amount, row.isFirstDeposit).map((category) => (
+              <option key={category}>{category}</option>
+            ))}
+          </select>
+          <input
+            aria-label={`${name} 보고서 문구`}
+            maxLength={100}
+            list="finance-titles"
+            placeholder="보고서 문구"
+            value={suggestion.title}
+            disabled={saveMutation.isPending}
+            onChange={(event) => handleChangeDraft(row.id, { ...suggestion, title: event.target.value })}
+            className={INPUT_CLASS_NAME}
+          />
+        </div>
+        {extra.length > 0 ? <p className="mt-1 text-xs text-[var(--color-muted)]">{extra.join(' · ')}</p> : null}
+      </>
+    );
+  }
+
+  /**
    * 거래 한 줄과, 열려 있으면 그 자리의 입력칸을 렌더링한다.
    */
   function renderRow(row: EditorTransaction) {
     const isOpen = openId === row.id;
+    const isInline = !isConfirmed && !isBulkMode && row.entries.length === 0;
 
     return (
       <li key={row.id} className="p-3">
@@ -151,6 +226,15 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
               checked={selectedIds.includes(row.id)}
               onChange={() => handleToggleSelected(row.id)}
               aria-label={`${row.date} ${row.rawContent} 고르기`}
+              className="mt-1 h-4 w-4 shrink-0"
+            />
+          ) : isInline ? (
+            <input
+              type="checkbox"
+              checked={checked.some(({ id }) => id === row.id)}
+              disabled={isOpen || !isReady(row) || saveMutation.isPending}
+              onChange={() => handleToggleSkipped(row.id)}
+              aria-label={`${row.date} ${row.rawContent} 저장`}
               className="mt-1 h-4 w-4 shrink-0"
             />
           ) : null}
@@ -177,6 +261,10 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
                   {entry.donorName ? ` · 후원자 ${entry.donorName}` : ''}
                 </p>
               ))
+            ) : isInline ? (
+              isOpen ? null : (
+                renderInlineFields(row)
+              )
             ) : row.suggestion.category ? (
               <p className="mt-1 text-sm text-[var(--color-primary)]">
                 추천: {row.suggestion.category}
@@ -196,7 +284,7 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
               onClick={() => setOpenId(isOpen ? null : row.id)}
               className={getButtonClassName({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
             >
-              {row.entries.length > 0 ? '고치기' : '분류'}
+              {row.entries.length > 0 ? '고치기' : '자세히'}
             </button>
           )}
         </div>
@@ -293,22 +381,28 @@ export default function ReportEditor({ report, blockers, pastValues, transaction
 
       {unclassified.length > 0 ? (
         <>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-[var(--color-text)]">확인 필요 {unclassified.length}건</h2>
-            {suggested.length > 0 ? (
-              <button
-                type="button"
-                onClick={handleApplySuggestions}
-                disabled={saveMutation.isPending}
-                className={getButtonClassName({ variant: 'primary' })}
-              >
-                추천 모두 적용 ({suggested.length}건)
-              </button>
-            ) : null}
-          </div>
+          <h2 className="mt-8 text-base font-semibold text-[var(--color-text)]">확인 필요 {unclassified.length}건</h2>
+          {isBulkMode ? null : (
+            <p className="mt-1 text-sm text-[var(--color-muted)]">
+              미리 채운 내용을 고친 뒤 한 번에 저장하세요. 나중에 볼 거래는 체크를 빼면 됩니다. 장소·행사
+              이름·후원자·거래 나누기는 &lsquo;자세히&rsquo;에 있습니다.
+            </p>
+          )}
           <ul className="mt-3 divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)]">
             {unclassified.map(renderRow)}
           </ul>
+          {isBulkMode || isConfirmed ? null : (
+            <div className="sticky bottom-0 flex justify-end bg-[var(--color-surface)] py-3">
+              <button
+                type="button"
+                onClick={handleSaveChecked}
+                disabled={checked.length === 0 || saveMutation.isPending}
+                className={getButtonClassName({ variant: 'primary' })}
+              >
+                {saveMutation.isPending ? '저장 중...' : `체크한 ${checked.length}건 저장`}
+              </button>
+            </div>
+          )}
         </>
       ) : null}
 

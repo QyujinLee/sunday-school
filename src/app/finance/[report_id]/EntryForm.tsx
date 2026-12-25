@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import FormField, { INPUT_CLASS_NAME } from '@/components/common/FormField';
 import { getButtonClassName } from '@/lib/button';
-import { DONATION_CATEGORY, getCategoriesForAmount, getEventNameByCategory } from '@/lib/finance/categories';
+import { DONATION_CATEGORY, changeCategory, getCategoriesForAmount } from '@/lib/finance/categories';
 import { formatAmount } from '@/lib/finance/client';
 import type { FinanceEntryPayload } from '@/lib/validation/finance';
 import type { EditorEntry, EditorTransaction } from '@/server/finance/service';
@@ -62,14 +62,13 @@ export default function EntryForm({ targets, isSaving, onSave, onCancel }: Entry
   }
 
   /**
-   * 분류를 바꾼다. 행사 분류를 고르면 행사 이름을 채우고, 다른 분류로 바꾸면 자동으로 채운 이름만 지운다.
+   * 한 줄의 분류를 바꾸고 행사 이름을 맞춘다.
    */
   function handleChangeCategory(index: number, category: string) {
-    const transactedAt = toKstDateFromYmd(target.date);
-    const line = lines[index];
-    const isAutoName = line.eventName === getEventNameByCategory(line.category, transactedAt);
-    const eventName = getEventNameByCategory(category, transactedAt) || (isAutoName ? '' : line.eventName);
-    handleChangeLine(index, { category: category as EntryLine['category'], eventName });
+    handleChangeLine(
+      index,
+      changeCategory(lines[index], category as EntryLine['category'], toKstDateFromYmd(target.date))
+    );
   }
 
   /**
